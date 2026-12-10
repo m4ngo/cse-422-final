@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>State-space graph viewer</title>
+<style>
+  :root { --start:#ffb020; --win:#36d27a; --state:#6f8fd8; --nopic:#c06fd8; --sideA:#338ced; --sideB:#e76624; --cut:#e24d8b;
+          --panel:rgba(18,20,28,.9); --ink2:#9aa3b5; }
+  html, body { margin:0; height:100%; background:#07080c; color:#dde1ea; font:13px/1.4 system-ui, sans-serif; overflow:hidden; }
+  canvas { display:block; }
+  .panel { position:absolute; background:var(--panel); border:1px solid #2a2f3d; border-radius:8px; padding:10px 12px; }
+  #side { top:10px; left:10px; width:300px; max-height:calc(100% - 64px); overflow:auto; padding:0; }
+  #side > details { padding:8px 12px; border-bottom:1px solid #2a2f3d; }
+  #side > details:last-child { border-bottom:none; }
+  summary { cursor:pointer; font-weight:600; }
+  #side label { display:block; margin-top:6px; color:var(--ink2); }
+  #side label.inline { display:flex; align-items:center; gap:6px; margin-top:4px; color:#dde1ea; }
+  #side select, #side input[type=text] { width:100%; box-sizing:border-box; margin-top:3px; background:#11131a; color:#dde1ea; border:1px solid #333a4a; border-radius:4px; padding:4px; }
+  #side input[type=range] { width:100%; }
+  .sub { margin-left:22px; }
+  .legend { margin-top:6px; } .legend span { display:inline-flex; align-items:center; margin-right:10px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:4px; flex:none; }
+  .swatch { width:14px; height:3px; display:inline-block; flex:none; }
+  .muted { color:var(--ink2); font-size:12px; }
+  button { background:#232838; color:#dde1ea; border:1px solid #3a4258; border-radius:4px; padding:4px 8px; cursor:pointer; margin-top:8px; }
+  button:hover { background:#2e3549; }
+  table.stats { border-collapse:collapse; width:100%; margin-top:6px; font-variant-numeric:tabular-nums; }
+  table.stats th { text-align:right; color:var(--ink2); font-weight:500; padding:2px 0 2px 8px; }
+  table.stats td { text-align:right; padding:2px 0 2px 8px; border-top:1px solid #222736; }
+  table.stats th:first-child, table.stats td:first-child { text-align:left; padding-left:0; }
+  /* P(first win) bar chart: label | track (baseline left, 50% gridline) | value */
+  .winChart { display:grid; grid-template-columns:auto 1fr 3.4em; gap:2px 8px; align-items:center; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .winChart .row { display:contents; cursor:pointer; }
+  .winChart .lbl { white-space:nowrap; } .winChart .row:hover .lbl { text-decoration:underline; }
+  .winChart .track { position:relative; height:18px; border-left:1px solid #4a5163;
+    background:linear-gradient(to right, transparent calc(50% - .5px), #262b38 calc(50% - .5px), #262b38 calc(50% + .5px), transparent calc(50% + .5px)); }
+  .winChart .fill { position:absolute; left:0; top:4px; height:10px; background:#338ced; border-radius:0 4px 4px 0; }
+  .winChart .row:hover .fill { background:#5aa3f0; }
+  .winChart .val { text-align:right; }
+  .winChart .axis { grid-column:2; display:flex; justify-content:space-between; font-size:11px; color:var(--ink2); }
+  #heatLegend .grad { height:8px; border-radius:2px; background:linear-gradient(to right, #cce3fd, #84b9f3, #338ced, #1b64be, #0e3d7e); }
+  #heatLegend .ends { display:flex; justify-content:space-between; font-size:11px; color:var(--ink2); }
+  #info { top:10px; right:10px; width:360px; max-height:calc(100% - 40px); overflow:auto; display:none; }
+  #info canvas.full { width:100%; height:auto; border-radius:4px; margin-top:6px; }
+  #info .hash { font-family:ui-monospace, monospace; font-size:12px; word-break:break-all; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .grid > div { font-size:10px; text-align:center; color:var(--ink2); }
+  .grid canvas { width:100%; height:auto; border-radius:3px; outline:2px solid transparent; outline-offset:-2px; }
+  #nbrs > div { cursor:pointer; } #nbrs > div:hover canvas { outline-color:#fff; }
+  .boardKey { display:flex; flex-wrap:wrap; gap:2px 10px; margin-top:6px; font-size:12px; color:var(--ink2); }
+  #help { bottom:10px; left:10px; color:var(--ink2); font-size:12px; padding:6px 10px; }
+  #fps { bottom:10px; right:10px; color:var(--ink2); font-size:11px; padding:4px 8px; }
+  #tip { position:absolute; pointer-events:none; background:rgba(0,0,0,.85); padding:3px 6px; border-radius:4px; font:12px ui-monospace, monospace; display:none; white-space:nowrap; }
+  .close { float:right; cursor:pointer; color:var(--ink2); }
+</style>
+</head>
+<body>
+<div id="side" class="panel">
+  <details open><summary>Level</summary>
+    <label>Level <select id="level"></select></label>
+    <div id="levelStats" class="muted"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--start)"></i>start</span>
+      <span><i class="dot" style="background:var(--win)"></i>win</span>
+      <span><i class="dot" style="background:var(--state)"></i>state</span>
+      <span><i class="dot" style="background:var(--nopic)"></i>no state</span>
+    </div>
+    <label>Find hash <input id="search" type="text" placeholder="hash, or 'start' / 'win'"></label>
+    <button id="reset">Reset view</button>
+  </details>
+
+  <details open><summary>View</summary>
+    <label class="inline"><input type="checkbox" id="pruned"> Pruned win graph</label>
+    <div class="sub">
+      <label>Slack: <span id="slackVal"></span> <span class="muted">extra moves allowed over shortest start→win</span>
+        <input id="slack" type="range" min="0" max="20" step="1"></label>
+      <label>Halo: <span id="haloVal"></span> <span class="muted">moves of neighbourhood kept around those paths</span>
+        <input id="halo" type="range" min="0" max="10" step="1"></label>
+    </div>
+    <label class="inline"><input type="checkbox" id="condensed"> Condensed graph</label>
+    <div class="sub muted">only junctions kept (≥3 neighbours, plus start and wins): unbranched paths between them become one edge, dead ends and loops fold into their junction</div>
+    <label class="inline"><input type="checkbox" id="cut"> <i class="swatch" style="background:var(--cut)"></i> Cheeger cut</label>
+    <div id="viewStatus" class="muted" style="margin-top:6px"></div>
+  </details>
+
+  <details open><summary>Colour nodes by</summary>
+    <label class="inline"><input type="radio" name="color" value="type" checked> node type</label>
+    <label class="inline"><input type="radio" name="color" value="side"> Cheeger cut side</label>
+    <label class="inline"><input type="radio" name="color" value="hit"> expected moves to win</label>
+    <div id="sideLegend" class="legend" hidden>
+      <span><i class="dot" style="background:var(--sideA)"></i>side S</span>
+      <span><i class="dot" style="background:var(--sideB)"></i>side S̄</span>
+    </div>
+    <div id="heatLegend" class="legend" hidden><div class="grad"></div>
+      <div class="ends"><span id="heatLo"></span><span>expected random moves to a win (log)</span><span id="heatHi"></span></div></div>
+  </details>
+
+  <details open><summary>Spectral &amp; random-walk stats</summary>
+    <div id="anaStats" class="muted">loading…</div>
+  </details>
+
+  <details><summary>Display</summary>
+    <label>Board reveal distance: <span id="distVal"></span>
+      <input id="dist" type="range" min="0" max="300" step="5" value="150"></label>
+    <label>Max boards on screen: <span id="maxVal"></span>
+      <input id="max" type="range" min="0" max="400" step="10" value="120"></label>
+    <label>Node size: <span id="nodeSizeVal"></span>
+      <input id="nodeSize" type="range" min="0.5" max="4" step="0.25" value="1"></label>
+    <label>Edge opacity: <span id="edgeOpVal"></span>
+      <input id="edgeOp" type="range" min="0" max="1" step="0.05" value="0.35"></label>
+  </details>
+</div>
+
+<div id="info" class="panel"></div>
+<div id="help" class="panel">Left-drag: rotate · Right-drag: pan · Scroll: zoom · Click node: focus &amp; details · Fly close to see boards</div>
+<div id="fps" class="panel"></div>
+<div id="tip"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { boardRenderer } from './board.js';
+
+// Layouts are precomputed by build.py. A *view* (full / pruned / condensed / pruned+condensed,
+// see analysis.py) comes from data/<level>.analysis.json at the default slack/halo, or live from
+// serve.py otherwise. Views use full-graph node indices: nodes, edges, groups ([kept, ...merged]),
+// cut edges, and per-node side / hit / absorb aligned with nodes.
+// Nodes are one Points draw call; each line layer (view, context, cut, path) is one LineSegments;
+// the nearest states also get a board sprite.
+
+const COLORS = { start: '#ffb020', win: '#36d27a', state: '#6f8fd8', nopic: '#c06fd8' };
+const SIDE = ['#e76624', '#338ced'], CUT = '#e24d8b', EDGE = '#6a7aa0', NULL_GRAY = '#3a3f4c';
+const HEAT = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'].map(h => new THREE.Color(h));  // near win -> far
+const DIM = 0.18, CONTEXT_OP = 0.12;                  // pruned-away nodes / edges
+const WORLD_SIZE = { start: 7, win: 7, state: 3 }, MIN_PX = { start: 7, win: 7, state: 2 };
+const SPRITE_MAX = 10, TEX_CACHE_MAX = 600, MAX_MEMBER_TILES = 90;
+const DEPTH_FADE = 0.5;                            // boards at the reveal distance keep 1 - this opacity
+const $ = id => document.getElementById(id);
+const display = { dist: 150, max: 120, nodeSize: 1, edgeOp: 0.35 };
+const opts = { pruned: false, condensed: false, cut: false, color: 'type', slack: 2, halo: 3 };
+const fmt = (x, d = 4) => x == null ? '—' : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString()
+  : Math.abs(x) < 1e-3 && x !== 0 ? x.toExponential(2) : (+x.toFixed(d)).toString();
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#07080c');
+// Depth cue: points and edges blend toward the background with distance. The fog range follows
+// the zoom (set each frame from the orbit distance), so what you orbit around stays clear.
+scene.fog = new THREE.Fog(scene.background, 1, 2);
+const FOG_START = 0.3, FOG_LENGTH = 6;                // x orbit distance
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 1e5);
+camera.position.set(0, 0, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, zoomSpeed: 1.4, zoomToCursor: true });
+
+const pointMat = new THREE.ShaderMaterial({
+  uniforms: { uScale: { value: 1 }, uSize: { value: 1 }, uFogColor: { value: scene.fog.color }, uFogNear: { value: 1 }, uFogFar: { value: 2 } },
+  vertexShader: `
+    attribute float size; attribute float minPx; attribute vec3 color;
+    uniform float uScale; uniform float uSize;
+    varying vec3 vColor; varying float vDepth;
+    void main() {
+      vColor = color;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vDepth = -mv.z;
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = size <= 0.0 ? 0.0 : max(size * uSize * uScale / -mv.z, minPx);
+    }`,
+  fragmentShader: `
+    uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;
+    varying vec3 vColor; varying float vDepth;
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float r = dot(p, p);
+      if (r > 1.0) discard;
+      float fog = clamp((vDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
+      gl_FragColor = vec4(mix(vColor * (r > 0.6 ? 0.55 : 1.0), uFogColor, fog), 1.0);
+    }`,
+});
+
+// ---------- state ----------
+let G = null;    // level: nodes, byId, links, adj, pos, start, wins, fromStart, toWin, ana, board
+let V = null;    // view:  payload + at (full -> view index), rep (state drawn for it, -1 = pruned away), members, adj, fromStart
+let points = null, colAttr = null, sizeAttr = null, viewSize = null;
+let selected = -1, viewSeq = 0;
+const lines = {};                                   // view | context | cut | path
+const texCache = new Map(), sprites = new Map();    // node -> {tex, mat, w, h, used} / Sprite
+const nodeVec = i => new THREE.Vector3().fromArray(G.pos, 3 * i);
+const viewName = () => [opts.pruned && 'pruned', opts.condensed && 'condensed'].filter(Boolean).join('+') || 'full';
+
+function bfs(adj, sources) {
+  const d = new Int32Array(adj.length).fill(-1), q = [...sources];
+  for (const s of sources) d[s] = 0;
+  for (let k = 0; k < q.length; k++) for (const v of adj[q[k]]) if (d[v] < 0) { d[v] = d[q[k]] + 1; q.push(v); }
+  return d;
+}
+function adjacency(n, edges) {
+  const adj = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) { adj[a].push(b); adj[b].push(a); }
+  return adj;
+}
+// (Re)place a line layer; opacity null = solid.
+function setLines(name, pairs, color, opacity = null, order = 0) {
+  const old = lines[name];
+  if (old) { scene.remove(old); old.geometry.dispose(); old.material.dispose(); delete lines[name]; }
+  if (!pairs.length) return;
+  const arr = new Float32Array(pairs.length * 6);
+  pairs.forEach(([a, b], k) => { arr.set(G.pos.subarray(3 * a, 3 * a + 3), 6 * k); arr.set(G.pos.subarray(3 * b, 3 * b + 3), 6 * k + 3); });
+  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const o = new THREE.LineSegments(geo, new THREE.LineBasicMaterial(
+    { color, transparent: opacity != null, opacity: opacity ?? 1, depthWrite: opacity == null, fog: opacity != null }));  // highlights stay crisp
+  Object.assign(o, { frustumCulled: false, renderOrder: order });
+  scene.add(lines[name] = o);
+}
+function setEdgeOpacity() {
+  if (lines.view) lines.view.material.opacity = display.edgeOp;
+  if (lines.context) lines.context.material.opacity = display.edgeOp * CONTEXT_OP;
+}
+
+// ---------- level ----------
+async function loadLevel(name) {
+  $('anaStats').textContent = 'loading…';
+  const [data, ana] = await Promise.all([`data/${name}.json`, `data/${name}.analysis.json`].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.json())));
+  clearLevel();
+  const nodes = data.nodes, byId = new Map(nodes.map((n, i) => [n.id, i]));
+  const links = data.links.map(l => [byId.get(l.source), byId.get(l.target)]), adj = adjacency(nodes.length, links);
+  const start = nodes.findIndex(n => n.type === 'start'), wins = nodes.flatMap((n, i) => n.type === 'win' ? [i] : []);
+  G = { nodes, byId, links, adj, start, wins, ana, name,
+        pos: Float32Array.from(nodes.flatMap(n => [n.x, n.y, n.z])),
+        fromStart: bfs(adj, [start]), toWin: bfs(adj, wins),
+        board: boardRenderer(data, n => COLORS[n.type]) };
+  location.hash = name;
+
+  const N = nodes.length, geo = new THREE.BufferGeometry();
+  colAttr = new THREE.BufferAttribute(new Float32Array(3 * N), 3);
+  sizeAttr = new THREE.BufferAttribute(new Float32Array(N), 1);
+  viewSize = new Float32Array(N);
+  geo.setAttribute('position', new THREE.BufferAttribute(G.pos, 3));
+  geo.setAttribute('color', colAttr);
+  geo.setAttribute('size', sizeAttr);
+  geo.setAttribute('minPx', new THREE.BufferAttribute(Float32Array.from(nodes, n => MIN_PX[n.type]), 1));
+  points = Object.assign(new THREE.Points(geo, pointMat), { frustumCulled: false, renderOrder: 1 });
+  scene.add(points);
+
+  for (const k of ['slack', 'halo']) $(k).value = $(k + 'Val').textContent = opts[k] = ana.params[k];
+  const shortest = Math.min(...wins.map(w => G.fromStart[w]).filter(d => d >= 0));
+  $('levelStats').textContent = `${N} states · ${links.length} edges · ${wins.length} win · ` +
+    `shortest solution ${shortest} moves · max depth ${Math.max(...G.fromStart)}`;
+  await applyView();
+  fitView(false);
+}
+function clearLevel() {
+  hideInfo();
+  for (const k of Object.keys(lines)) setLines(k, []);
+  clearSprites();
+  if (points) { scene.remove(points); points.geometry.dispose(); points = null; }
+}
+
+// ---------- views ----------
+async function applyView() {
+  const seq = ++viewSeq, name = viewName(), lvl = G.name, p = G.ana.params;
+  let v = G.ana.views[name];
+  if (opts.pruned && (opts.slack !== p.slack || opts.halo !== p.halo)) {
+    $('viewStatus').textContent = 'computing…';
+    try {
+      const r = await fetch(`/api/view?level=${encodeURIComponent(lvl)}&view=${encodeURIComponent(name)}&slack=${opts.slack}&halo=${opts.halo}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      v = await r.json();
+    } catch (err) {
+      if (seq === viewSeq) $('viewStatus').innerHTML = `Live view failed (${err.message}). Slack/halo other than ` +
+        `${p.slack}/${p.halo} need the current <code>python viz/serve.py</code>; restart it if it was started before an update.`;
+      return;
+    }
+  }
+  if (seq === viewSeq && lvl === G.name) setView(v);
+}
+function setView(v) {
+  const N = G.nodes.length, at = new Int32Array(N).fill(-1), rep = new Int32Array(N).fill(-1);
+  v.nodes.forEach((i, k) => { at[i] = k; rep[i] = i; });
+  for (const g of v.groups) for (const i of g) rep[i] = g[0];
+  const adj = adjacency(N, v.edges);
+  V = { ...v, at, rep, adj, members: new Map(v.groups.map(g => [g[0], g])), fromStart: bfs(adj, [G.start]) };
+
+  setLines('view', v.edges, EDGE, display.edgeOp);
+  setLines('context', opts.pruned ? G.links.filter(([a, b]) => rep[a] < 0 || rep[b] < 0) : [], EDGE, display.edgeOp * CONTEXT_OP);
+  setLines('cut', opts.cut ? v.cut : [], CUT, null, 2);
+  // merged states vanish into the one kept for them, which grows with the number it holds
+  G.nodes.forEach((n, i) => {
+    viewSize[i] = rep[i] >= 0 && rep[i] !== i ? 0 : WORLD_SIZE[n.type] * (1 + 0.5 * Math.log2(V.members.get(i)?.length ?? 1));
+  });
+  clearSprites();                                    // boards carry a ×N badge that depends on the view
+  sizeAttr.array.set(viewSize); sizeAttr.needsUpdate = true;
+  recolor();
+  renderStats();
+  $('viewStatus').textContent = `${v.nodes.length} of ${N} states · ${v.edges.length} edges` +
+    (v.groups.length ? ` · ${v.groups.length} condensed states` : '');
+  if (selected >= 0) select(rep[selected] >= 0 ? rep[selected] : selected, false);
+}
+
+function recolor() {
+  const arr = colAttr.array, mode = opts.color, c = new THREE.Color();
+  const hits = mode === 'hit' ? V.hit.filter(h => h > 0) : [];
+  const lo = Math.log1p(Math.min(...hits)), hi = Math.log1p(Math.max(...hits));
+  G.nodes.forEach((n, i) => {
+    const k = V.at[i];
+    if (mode === 'type' || k < 0 || mode === 'hit' && n.type !== 'state') c.set(COLORS[n.b != null || mode !== 'type' ? n.type : 'nopic']);
+    else if (mode === 'side') c.set(V.side[k] == null ? NULL_GRAY : SIDE[V.side[k]]);
+    else {
+      const t = Math.min(1, Math.max(0, (Math.log1p(V.hit[k]) - lo) / (hi - lo || 1))) * (HEAT.length - 1), j = Math.min(HEAT.length - 2, Math.floor(t));
+      c.lerpColors(HEAT[j], HEAT[j + 1], t - j);
+    }
+    if (V.rep[i] < 0) c.multiplyScalar(DIM);
+    c.toArray(arr, 3 * i);
+  });
+  colAttr.needsUpdate = true;
+  $('sideLegend').hidden = mode !== 'side';
+  $('heatLegend').hidden = mode !== 'hit';
+  if (hits.length) { $('heatLo').textContent = fmt(Math.min(...hits), 1); $('heatHi').textContent = fmt(Math.max(...hits), 0); }
+}
+
+function renderStats() {
+  const st = V.stats, row = (label, val, title = '') => `<tr title="${title}"><td>${label}</td><td>${val}</td></tr>`;
+  const pct = p => `${(100 * p).toFixed(p > 0 && p < 0.001 ? 2 : 1)}%`;
+  $('anaStats').innerHTML = `
+    <div>Current view: <b>${V.view.replace('+', ' + ')}</b>${opts.pruned ? ` <span class="muted">slack ${V.slack}, halo ${V.halo}</span>` : ''}</div>
+    <table class="stats">
+      ${row('States / edges', `${st.nodes} / ${st.edges}`)}
+      ${row('λ₂ (normalized L)', fmt(st.lambda2_norm), 'second-smallest eigenvalue of the normalized Laplacian (spectral gap)')}
+      ${row('Cheeger φ', `<span class="muted">${st.method === 'exact' ? 'exact' : 'sweep ≥'}</span> ${fmt(st.phi)}`, 'conductance: min cut(S)/min(vol S, vol S̄). Sweep values are upper bounds.')}
+      ${row('φ bounds λ₂/2 … √2λ₂', `${fmt(st.phi_bounds[0])}–${fmt(st.phi_bounds[1], 3)}`, 'Cheeger inequality')}
+      ${row('Edge expansion h', fmt(st.h), 'min cut(S)/min(|S|, |S̄|)')}
+      ${row('Cut edges / smaller side', `${st.cut_size} / ${st.smaller_side}`)}
+      ${row('E[random moves to win]', fmt(st.expected_moves, 1), 'expected steps of a uniform random walk from the start until it first hits a win')}
+      ${row('Stationary win rate', fmt(st.stationary_win_rate), 'long-run fraction of time a random walker spends on win states (deg/2|E|)')}
+    </table>
+    <div class="muted" style="margin-top:8px">Which win a random walk from the start reaches first</div>
+    <div class="winChart">
+      ${G.wins.map((w, k) => { const p = st.first_win_prob[k]; return `
+        <div class="row" data-k="${k}">
+          <span class="lbl">win ${k + 1}</span>
+          <div class="track"><div class="fill" style="width:${p > 0 ? `max(2px, ${100 * p}%)` : 0}"></div></div>
+          <span class="val">${pct(p)}</span>
+        </div>`; }).join('')}
+      <div class="axis"><span>0%</span><span>50%</span><span>100%</span></div>
+    </div>
+    ${opts.condensed ? '<div class="muted" style="margin-top:6px">Condensed stats treat each junction as one state and each junction-to-junction path as one move.</div>' : ''}`;
+  $('anaStats').querySelectorAll('.winChart .row').forEach(el => {
+    const k = +el.dataset.k, w = G.wins[k], tip = $('tip');
+    el.onclick = () => select(w);
+    el.onmousemove = e => {
+      tip.innerHTML = `win ${k + 1} · ${G.nodes[w].id}<br>P(reached first) ${fmt(st.first_win_prob[k], 4)} · ` +
+        `shortest solution ${G.fromStart[w]} moves<br><span style="color:#9aa3b5">click to focus</span>`;
+      Object.assign(tip.style, { left: e.clientX + 14 + 'px', top: e.clientY + 10 + 'px', display: 'block' });
+    };
+    el.onmouseleave = () => { tip.style.display = 'none'; };
+  });
+}
+
+// ---------- camera ----------
+let flight = null;
+function flyTo(target, camPos, ms = 900) {
+  flight = { t0: performance.now(), ms, fromT: controls.target.clone(), toT: target.clone(), fromC: camera.position.clone(), toC: camPos.clone() };
+}
+function fitView(animate = true) {
+  const sph = new THREE.Box3().setFromArray(G.pos).getBoundingSphere(new THREE.Sphere());
+  const d = sph.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (!dir.lengthSq() || !isFinite(dir.x)) dir.set(0, 0, 1);
+  const cp = sph.center.clone().addScaledVector(dir, d);
+  camera.far = d * 10; camera.updateProjectionMatrix();
+  controls.maxDistance = d * 4;
+  if (animate) flyTo(sph.center, cp); else { controls.target.copy(sph.center); camera.position.copy(cp); }
+}
+
+// ---------- board sprites for the nearest shown states ----------
+function texEntry(i) {
+  let e = texCache.get(i);
+  if (!e) {
+    const n = G.nodes[i], big = n.type !== 'state', grp = V.members.get(i);
+    const cv = G.board.draw(n, 40, big ? 16 : 6, grp ? `×${grp.length}` : '');
+    const tex = Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
+    const k = (big ? 1.4 : 1) * SPRITE_MAX / Math.max(cv.width, cv.height);
+    texCache.set(i, e = { tex, mat: new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false }), w: cv.width * k, h: cv.height * k });
+    if (texCache.size > TEX_CACHE_MAX) {
+      const old = [...texCache].filter(([j]) => !sprites.has(j) && j !== i).sort((a, b) => a[1].used - b[1].used);
+      for (const [j, o] of old.slice(0, texCache.size - TEX_CACHE_MAX)) { o.tex.dispose(); o.mat.dispose(); texCache.delete(j); }
+    }
+  }
+  e.used = performance.now();
+  return e;
+}
+function setImage(i, on) {
+  if (on === sprites.has(i)) { if (on) texEntry(i); return; }
+  if (on) {
+    const e = texEntry(i), s = new THREE.Sprite(e.mat);
+    s.scale.set(e.w, e.h, 1); s.position.copy(nodeVec(i));
+    scene.add(s); sprites.set(i, s);
+  } else { scene.remove(sprites.get(i)); sprites.delete(i); }
+  sizeAttr.array[i] = on ? 0 : viewSize[i];
+  sizeAttr.needsUpdate = true;
+}
+function clearSprites() {
+  for (const s of sprites.values()) scene.remove(s);
+  for (const e of texCache.values()) { e.tex.dispose(); e.mat.dispose(); }
+  sprites.clear(); texCache.clear();
+}
+function updateLOD() {
+  if (!V) return;
+  const { x, y, z } = camera.position, r2 = display.dist ** 2, p = G.pos, cand = [];
+  for (let i = 0; i < G.nodes.length; i++) {
+    if (V.rep[i] !== i || G.nodes[i].b == null) continue;          // only states drawn in this view
+    const d2 = (p[3 * i] - x) ** 2 + (p[3 * i + 1] - y) ** 2 + (p[3 * i + 2] - z) ** 2;
+    if (d2 < r2) cand.push([d2, i]);
+  }
+  const shown = cand.sort((a, b) => a[0] - b[0]).slice(0, display.max);
+  const want = new Set(shown.map(c => c[1]));
+  if (selected >= 0 && V.rep[selected] === selected && G.nodes[selected].b != null) want.add(selected);
+  for (const i of [...sprites.keys()]) if (!want.has(i)) setImage(i, false);
+  for (const i of want) setImage(i, true);
+  // fade with depth: the nearest board is opaque, boards at the reveal distance keep 1 - DEPTH_FADE
+  const near = Math.sqrt(shown[0]?.[0] ?? 0), span = Math.max(display.dist - near, 1e-6);
+  for (const [d2, i] of shown) sprites.get(i).material.opacity = 1 - DEPTH_FADE * Math.min(1, (Math.sqrt(d2) - near) / span);
+  if (sprites.has(selected)) sprites.get(selected).material.opacity = 1;
+}
+
+// ---------- picking (screen space) ----------
+function pick(mx, my, radiusPx = 10) {
+  if (!V) return -1;
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), v = new THREE.Vector3();
+  let best = -1, bestDepth = Infinity;
+  for (let i = 0; i < G.nodes.length; i++) {
+    if (V.rep[i] >= 0 && V.rep[i] !== i) continue;                 // merged into another state
+    v.fromArray(G.pos, 3 * i).project(camera);
+    if (v.z < -1 || v.z > 1 || v.z >= bestDepth) continue;
+    const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight, sp = sprites.get(i);
+    const pxPerUnit = sp && innerHeight / (2 * camera.position.distanceTo(sp.position) * tanHalf);
+    const hit = sp ? Math.abs(mx - sx) < sp.scale.x / 2 * pxPerUnit && Math.abs(my - sy) < sp.scale.y / 2 * pxPerUnit
+                   : (mx - sx) ** 2 + (my - sy) ** 2 < radiusPx ** 2;
+    if (hit) { best = i; bestDepth = v.z; }
+  }
+  return best;
+}
+
+// ---------- selection / info panel ----------
+function pathFromStart(i, adj, d) {
+  const p = [i];
+  while (d[i] > 0 && (i = adj[i].find(j => d[j] === d[i] - 1)) !== undefined) p.push(i);
+  return p;
+}
+function select(i, fly = true) {
+  selected = i;
+  const p = V.at[i] >= 0 ? pathFromStart(i, V.adj, V.fromStart) : pathFromStart(i, G.adj, G.fromStart);
+  setLines('path', p.slice(1).map((v, k) => [p[k], v]), '#ffffff', null, 3);
+  if (fly) { const t = nodeVec(i); flyTo(t, t.clone().addScaledVector(camera.position.clone().sub(t).normalize(), 35)); }
+  showInfo(i);
+}
+function hideInfo() {
+  selected = -1;
+  $('info').style.display = 'none';
+  if (G) setLines('path', []);
+}
+function tile(j, label, onclick) {
+  const n = G.nodes[j], el = document.createElement('div'), grp = V.members.get(j);
+  el.title = n.id;
+  el.append(n.b != null ? G.board.draw(n, 24, n.type === 'state' ? 0 : 4, grp ? `×${grp.length}` : '') : 'no state', label);
+  if (onclick) el.onclick = onclick;
+  return el;
+}
+function showInfo(i) {
+  const n = G.nodes[i], k = V.at[i], grp = V.members.get(i) ?? [];
+  const row = (label, val) => `<tr><td>${label}</td><td>${val}</td></tr>`;
+  const side = s => s == null ? '—' : `<i class="dot" style="background:${SIDE[s]}"></i>${s ? 'S' : 'S̄'}`;
+  $('info').innerHTML = `
+    <span class="close" id="closeInfo">✕</span>
+    <b style="color:${COLORS[n.type]}">${n.type.toUpperCase()}</b> <span class="hash">${n.id}</span>
+    ${n.b != null ? `<div id="infoBoard"></div>${G.board.key()}` : '<p><i>No board for this state in states.txt.</i></p>'}
+    <table class="stats">
+      ${row('Moves from start', G.fromStart[i])}
+      ${row('Fewest moves to a win', G.toWin[i] >= 0 ? G.toWin[i] : 'unreachable')}
+      ${k < 0 ? row('In view', 'no, pruned away') : [
+        row(`E[random moves to win] <span class="muted">${V.view}</span>`, fmt(V.hit[k], 1)),
+        row('Cheeger side', side(V.side[k])),
+        ...G.wins.map((w, j) => row(`P(first win = win ${j + 1})`, fmt(V.absorb[k][j], 3)))].join('')}
+    </table>
+    ${grp.length ? `<div class="muted" style="margin:6px 0 2px">Condensed into this state: ${grp.length} states, by moves from start</div>
+      <div id="members" class="grid"></div>` : ''}
+    <div class="muted" style="margin:6px 0 2px">Neighbours</div>
+    <div id="nbrs" class="grid"></div>`;
+  if (n.b != null) $('infoBoard').append(Object.assign(G.board.draw(n, 64, n.type === 'state' ? 0 : 10), { className: 'full' }));
+  const members = [...grp].sort((a, b) => G.fromStart[a] - G.fromStart[b]);
+  $('members')?.append(...members.slice(0, MAX_MEMBER_TILES).map(j => tile(j, `${G.fromStart[j]}${j === i ? ' (shown)' : ''}`)),
+                       ...(members.length > MAX_MEMBER_TILES ? [`+${members.length - MAX_MEMBER_TILES} more`] : []));
+  $('nbrs').append(...(k >= 0 ? V.adj : G.adj)[i].map(j => {
+    const m = G.nodes[j];
+    return tile(j, `${m.type !== 'state' ? m.type + ' ' : ''}${G.toWin[j] >= 0 ? G.toWin[j] + ' to win' : ''}`, () => select(j));
+  }));
+  $('info').style.display = 'block';
+  $('closeInfo').onclick = hideInfo;
+}
+
+// ---------- input ----------
+let down = null, hoverXY = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; $('tip').style.display = 'none'; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const i = pick(e.clientX, e.clientY);
+  i >= 0 ? select(i) : hideInfo();
+});
+window.addEventListener('pointerup', () => setTimeout(() => { down = null; }));
+renderer.domElement.addEventListener('pointermove', e => { hoverXY = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerleave', () => { hoverXY = null; $('tip').style.display = 'none'; });
+controls.addEventListener('start', () => { flight = null; });
+function updateHover() {
+  if (!hoverXY || down) return;
+  const i = pick(...hoverXY), tip = $('tip');
+  renderer.domElement.style.cursor = i < 0 ? '' : 'pointer';
+  if (i < 0) { tip.style.display = 'none'; return; }
+  const n = G.nodes[i], k = V.at[i], grp = V.members.get(i);
+  tip.innerHTML = `${n.type.toUpperCase()} · ${n.id}${grp ? ` · ${grp.length} states condensed` : ''}<br>` +
+    `depth ${G.fromStart[i]} · ${G.toWin[i] >= 0 ? G.toWin[i] + ' to win' : 'no win'}${k >= 0 ? ` · E[walk] ${fmt(V.hit[k], 0)}` : ''}`;
+  Object.assign(tip.style, { left: hoverXY[0] + 14 + 'px', top: hoverXY[1] + 10 + 'px', display: 'block' });
+}
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- UI wiring ----------
+const index = await (await fetch('data/index.json', { cache: 'no-cache' })).json();
+$('level').innerHTML = index.map(l => `<option value="${l.level}">${l.level} (${l.nodes})</option>`).join('');
+$('level').onchange = e => loadLevel(e.target.value);
+for (const k of Object.keys(display)) {
+  const upd = () => { display[k] = +$(k).value; $(k + 'Val').textContent = $(k).value; if (k === 'edgeOp') setEdgeOpacity(); };
+  $(k).oninput = upd; upd();
+}
+for (const k of ['pruned', 'condensed']) $(k).onchange = e => { opts[k] = e.target.checked; applyView(); };
+$('cut').onchange = e => { opts.cut = e.target.checked; setLines('cut', opts.cut ? V.cut : [], CUT, null, 2); };
+let sliderTimer = null;
+for (const k of ['slack', 'halo']) $(k).oninput = e => {
+  opts[k] = +e.target.value; $(k + 'Val').textContent = opts[k];
+  opts.pruned = $('pruned').checked = true;
+  clearTimeout(sliderTimer); sliderTimer = setTimeout(applyView, 150);
+};
+document.querySelectorAll('input[name=color]').forEach(el => el.onchange = () => { opts.color = el.value; recolor(); });
+$('reset').onclick = () => fitView(true);
+$('search').onkeydown = e => {
+  if (e.key !== 'Enter' || !V) return;
+  const q = e.target.value.trim(), i = G.byId.get(q) ?? G.nodes.findIndex(n => n.type === q || n.id.includes(q));
+  if (i >= 0) select(V.rep[i] >= 0 ? V.rep[i] : i);
+};
+
+// ---------- render loop ----------
+let lastLOD = 0, lastHover = 0, frames = 0, fpsT = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (flight) {
+    const t = Math.min(1, (now - flight.t0) / flight.ms), s = t * t * (3 - 2 * t);
+    controls.target.lerpVectors(flight.fromT, flight.toT, s);
+    camera.position.lerpVectors(flight.fromC, flight.toC, s);
+    if (t >= 1) flight = null;
+  }
+  controls.update();
+  const orbit = camera.position.distanceTo(controls.target);
+  scene.fog.near = pointMat.uniforms.uFogNear.value = orbit * FOG_START;
+  scene.fog.far = pointMat.uniforms.uFogFar.value = orbit * (FOG_START + FOG_LENGTH);
+  pointMat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  pointMat.uniforms.uSize.value = display.nodeSize;
+  if (now - lastLOD > 100) { updateLOD(); lastLOD = now; }
+  if (now - lastHover > 50) { updateHover(); lastHover = now; }
+  renderer.render(scene, camera);
+  frames++;
+  if (now - fpsT > 1000) { $('fps').textContent = `${frames} fps · ${sprites.size} boards`; frames = 0; fpsT = now; }
+}
+
+const initial = decodeURIComponent(location.hash.slice(1));
+$('level').value = index.some(l => l.level === initial) ? initial : index[0].level;
+await loadLevel($('level').value);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
