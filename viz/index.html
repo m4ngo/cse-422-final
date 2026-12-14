@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>State-space graph viewer</title>
 <style>
-  :root { --start:#ffb020; --win:#36d27a; --state:#6f8fd8; --nopic:#c06fd8; --sideA:#338ced; --sideB:#e76624; --cut:#e24d8b;
+  :root { --start:#ffb020; --win:#36d27a; --state:#6f8fd8; --nopic:#c06fd8; --stuck:#b0646e; --sideA:#338ced; --sideB:#e76624; --cut:#ffe94a;
           --panel:rgba(18,20,28,.9); --ink2:#9aa3b5; }
   html, body { margin:0; height:100%; background:#07080c; color:#dde1ea; font:13px/1.4 system-ui, sans-serif; overflow:hidden; }
   canvas { display:block; }
@@ -20,6 +20,8 @@
   .sub { margin-left:22px; }
   .legend { margin-top:6px; } .legend span { display:inline-flex; align-items:center; margin-right:10px; }
   .dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:4px; flex:none; }
+  .dot.sq { border-radius:0; }
+  .dot.star { border-radius:0; width:12px; height:12px; clip-path:polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
   .swatch { width:14px; height:3px; display:inline-block; flex:none; }
   .muted { color:var(--ink2); font-size:12px; }
   button { background:#232838; color:#dde1ea; border:1px solid #3a4258; border-radius:4px; padding:4px 8px; cursor:pointer; margin-top:8px; }
@@ -38,7 +40,8 @@
   .winChart .row:hover .fill { background:#5aa3f0; }
   .winChart .val { text-align:right; }
   .winChart .axis { grid-column:2; display:flex; justify-content:space-between; font-size:11px; color:var(--ink2); }
-  #heatLegend .grad { height:8px; border-radius:2px; background:linear-gradient(to right, #cce3fd, #84b9f3, #338ced, #1b64be, #0e3d7e); }
+  #heatLegend .grad { height:8px; border-radius:2px; background:linear-gradient(to right, #0e3d7e, #1b64be, #338ced, #84b9f3, #cce3fd); }
+  .winChart .fill.stuck { background:#6b7180; } .winChart .row:hover .fill.stuck { background:#8a90a0; }
   #heatLegend .ends { display:flex; justify-content:space-between; font-size:11px; color:var(--ink2); }
   #info { top:10px; right:10px; width:360px; max-height:calc(100% - 40px); overflow:auto; display:none; }
   #info canvas.full { width:100%; height:auto; border-radius:4px; margin-top:6px; }
@@ -60,9 +63,10 @@
     <label>Level <select id="level"></select></label>
     <div id="levelStats" class="muted"></div>
     <div class="legend">
-      <span><i class="dot" style="background:var(--start)"></i>start</span>
-      <span><i class="dot" style="background:var(--win)"></i>win</span>
+      <span><i class="dot sq" style="background:var(--start)"></i>start</span>
+      <span><i class="dot star" style="background:var(--win)"></i>win</span>
       <span><i class="dot" style="background:var(--state)"></i>state</span>
+      <span><i class="dot" style="background:var(--stuck)"></i>stuck</span>
       <span><i class="dot" style="background:var(--nopic)"></i>no state</span>
     </div>
     <label>Find hash <input id="search" type="text" placeholder="hash, or 'start' / 'win'"></label>
@@ -71,6 +75,7 @@
 
   <details open><summary>View</summary>
     <label class="inline"><input type="checkbox" id="pruned"> Pruned win graph</label>
+    <div class="sub muted">moves that leave the pruned view count as getting stuck</div>
     <div class="sub">
       <label>Slack: <span id="slackVal"></span> <span class="muted">extra moves allowed over shortest start→win</span>
         <input id="slack" type="range" min="0" max="20" step="1"></label>
@@ -78,21 +83,30 @@
         <input id="halo" type="range" min="0" max="10" step="1"></label>
     </div>
     <label class="inline"><input type="checkbox" id="condensed"> Condensed graph</label>
-    <div class="sub muted">only junctions kept (≥3 neighbours, plus start and wins): unbranched paths between them become one edge, dead ends and loops fold into their junction</div>
+    <div class="sub muted">only junctions (≥3 neighbours), leaves (1 neighbour), start and wins kept: each forced run of moves between them becomes one move</div>
     <label class="inline"><input type="checkbox" id="cut"> <i class="swatch" style="background:var(--cut)"></i> Cheeger cut</label>
+    <div class="sub">
+      <label>Recursion depth: <span id="depthVal">1</span> <span class="muted">level d re-cuts every part left after removing the cuts of levels &lt; d</span>
+        <input id="depth" type="range" min="1" max="6" step="1" value="1"></label>
+      <label class="inline"><input type="checkbox" id="spreadOn"> Pull the parts apart</label>
+      <label>Pull: <span id="spreadVal"></span> <span class="muted">level 1 parts move this fraction of the graph's radius; each deeper level ×0.55</span>
+        <input id="spread" type="range" min="0" max="1" step="0.05" value="0.3"></label>
+    </div>
     <div id="viewStatus" class="muted" style="margin-top:6px"></div>
   </details>
 
   <details open><summary>Colour nodes by</summary>
     <label class="inline"><input type="radio" name="color" value="type" checked> node type</label>
-    <label class="inline"><input type="radio" name="color" value="side"> Cheeger cut side</label>
-    <label class="inline"><input type="radio" name="color" value="hit"> expected moves to win</label>
+    <label class="inline"><input type="radio" name="color" value="side"> Cheeger cut side / part</label>
+    <label class="inline"><input type="radio" name="color" value="win"> chance of winning from here</label>
     <div id="sideLegend" class="legend" hidden>
       <span><i class="dot" style="background:var(--sideA)"></i>side S</span>
       <span><i class="dot" style="background:var(--sideB)"></i>side S̄</span>
     </div>
+    <div id="partLegend" class="legend muted" hidden></div>
     <div id="heatLegend" class="legend" hidden><div class="grad"></div>
-      <div class="ends"><span id="heatLo"></span><span>expected random moves to a win (log)</span><span id="heatHi"></span></div></div>
+      <div class="ends"><span id="heatLo"></span><span>chance a random player still wins (log)</span><span>100%</span></div>
+      <span><i class="dot" style="background:#4a4f5c"></i>can't win any more</span></div>
   </details>
 
   <details open><summary>Spectral &amp; random-walk stats</summary>
@@ -125,6 +139,9 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { boardRenderer } from './board.js';
 
 // Layouts are precomputed by build.py. A *view* (full / pruned / condensed / pruned+condensed,
@@ -134,16 +151,43 @@ import { boardRenderer } from './board.js';
 // Nodes are one Points draw call; each line layer (view, context, cut, path) is one LineSegments;
 // the nearest states also get a board sprite.
 
-const COLORS = { start: '#ffb020', win: '#36d27a', state: '#6f8fd8', nopic: '#c06fd8' };
-const SIDE = ['#e76624', '#338ced'], CUT = '#e24d8b', EDGE = '#6a7aa0', NULL_GRAY = '#3a3f4c';
-const HEAT = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'].map(h => new THREE.Color(h));  // near win -> far
+const COLORS = { start: '#ffb020', win: '#36d27a', state: '#6f8fd8', nopic: '#c06fd8', stuck: '#b0646e' };
+const SIDE = ['#e76624', '#338ced'], CUT = '#ffe94a', EDGE = '#6a7aa0', NULL_GRAY = '#3a3f4c';
+const HEAT = ['#0e3d7e', '#1b64be', '#338ced', '#84b9f3', '#cce3fd'].map(h => new THREE.Color(h));  // unlikely -> sure win
+const DOOMED = '#4a4f5c', ARC_TAIL = 0.15;           // can't win any more; brightness at a move's source end
+// Arrowhead: a flat triangle, tip at the origin pointing +z (so Object3D.lookAt aims it). The
+// vertex shader turns it about its own axis to face the camera, so it never shows edge-on.
+const ARROW = new THREE.BufferGeometry().setAttribute('position',
+  new THREE.Float32BufferAttribute([0, 0, 0, -1, 0, -3.5, 1, 0, -3.5], 3));
+function arrowMaterial(params) {
+  const m = new THREE.MeshBasicMaterial({ ...params, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `
+      vec3 tipW = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
+      vec3 fw = (modelMatrix * instanceMatrix * vec4(0., 0., 1., 0.)).xyz;
+      float sc = length(fw); fw /= sc;
+      vec3 side = cross(fw, cameraPosition - tipW);
+      side = dot(side, side) > 1e-12 ? normalize(side) : vec3(1., 0., 0.);
+      vec4 mvPosition = viewMatrix * vec4(tipW + (fw * transformed.z + side * transformed.x) * sc, 1.);
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  m.customProgramCacheKey = () => 'flat-arrow';
+  return m;
+}
+const CUT_WIDTH = 4, BOLD_OUTLINE = 4, BOLD_TAIL = 0.6, BOLD_ARROW = 1.6;   // bold (cut) layers: px, px, source brightness, arrow scale
+const TRAIL_GAP = 6, TRAIL_SCALE = 0.6, TRAIL_MAX = 12;   // smaller arrows every TRAIL_GAP units back along each move
 const DIM = 0.18, CONTEXT_OP = 0.12;                  // pruned-away nodes / edges
-const WORLD_SIZE = { start: 7, win: 7, state: 3 }, MIN_PX = { start: 7, win: 7, state: 2 };
+const DEAD_FADE = 0.5;                                // condensed dead ends: this far toward the background
+const WORLD_SIZE = { start: 9, win: 11, state: 3 }, MIN_PX = { start: 11, win: 15, state: 2 };
+const SHAPE = { start: 1, win: 2 };                   // point shape: 0 disc, 1 square (start), 2 star (wins)
 const SPRITE_MAX = 10, TEX_CACHE_MAX = 600, MAX_MEMBER_TILES = 90;
 const DEPTH_FADE = 0.5;                            // boards at the reveal distance keep 1 - this opacity
 const $ = id => document.getElementById(id);
 const display = { dist: 150, max: 120, nodeSize: 1, edgeOp: 0.35 };
-const opts = { pruned: false, condensed: false, cut: false, color: 'type', slack: 2, halo: 3 };
+const opts = { pruned: false, condensed: false, cut: false, color: 'type', slack: 2, halo: 3, depth: 1, spread: false, pullAmt: 0.3 };
+const MAX_DEPTH = 6, CUT_DEEP = '#ff4fa3';           // recursive cut levels: CUT (level 1) -> CUT_DEEP (level MAX_DEPTH)
+const cutColor = l => '#' + new THREE.Color(CUT).lerp(new THREE.Color(CUT_DEEP), (l - 1) / (MAX_DEPTH - 1)).getHexString();
+const partColor = k => new THREE.Color().setHSL((k * 0.381966) % 1, 0.7, 0.55);   // golden-ratio hues, part k by size
 const fmt = (x, d = 4) => x == null ? '—' : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString()
   : Math.abs(x) < 1e-3 && x !== 0 ? x.toExponential(2) : (+x.toFixed(d)).toString();
 
@@ -157,7 +201,7 @@ scene.background = new THREE.Color('#07080c');
 // Depth cue: points and edges blend toward the background with distance. The fog range follows
 // the zoom (set each frame from the orbit distance), so what you orbit around stays clear.
 scene.fog = new THREE.Fog(scene.background, 1, 2);
-const FOG_START = 0.3, FOG_LENGTH = 6;                // x orbit distance
+const FOG_START = 0.1, FOG_LENGTH = 6;                // x orbit distance
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 1e5);
 camera.position.set(0, 0, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -166,11 +210,11 @@ Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, zoomSpeed: 1
 const pointMat = new THREE.ShaderMaterial({
   uniforms: { uScale: { value: 1 }, uSize: { value: 1 }, uFogColor: { value: scene.fog.color }, uFogNear: { value: 1 }, uFogFar: { value: 2 } },
   vertexShader: `
-    attribute float size; attribute float minPx; attribute vec3 color;
+    attribute float size; attribute float minPx; attribute vec3 color; attribute float shape;
     uniform float uScale; uniform float uSize;
-    varying vec3 vColor; varying float vDepth;
+    varying vec3 vColor; varying float vDepth; varying float vShape;
     void main() {
-      vColor = color;
+      vColor = color; vShape = shape;
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       vDepth = -mv.z;
       gl_Position = projectionMatrix * mv;
@@ -178,22 +222,47 @@ const pointMat = new THREE.ShaderMaterial({
     }`,
   fragmentShader: `
     uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;
-    varying vec3 vColor; varying float vDepth;
+    varying vec3 vColor; varying float vDepth; varying float vShape;
+    float star5(vec2 p, float r, float rf) {          // signed distance to a 5-point star, point up (iq)
+      const vec2 k1 = vec2(0.809016994375, -0.587785252292), k2 = vec2(-0.809016994375, -0.587785252292);
+      p.x = abs(p.x);
+      p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+      p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+      p.x = abs(p.x);
+      p.y -= r;
+      vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+      float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+      return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+    }
     void main() {
       vec2 p = gl_PointCoord * 2.0 - 1.0;
-      float r = dot(p, p);
-      if (r > 1.0) discard;
+      bool rim;
+      if (vShape > 1.5) {                              // win: star
+        float d = star5(vec2(p.x, 0.12 - p.y), 1.0, 0.45);
+        if (d > 0.0) discard;
+        rim = d > -0.12;
+      } else if (vShape > 0.5) {                       // start: square
+        float m = max(abs(p.x), abs(p.y));
+        if (m > 0.85) discard;
+        rim = m > 0.66;
+      } else {                                         // other states: disc
+        float r = dot(p, p);
+        if (r > 1.0) discard;
+        rim = r > 0.6;
+      }
       float fog = clamp((vDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
-      gl_FragColor = vec4(mix(vColor * (r > 0.6 ? 0.55 : 1.0), uFogColor, fog), 1.0);
+      bool key = vShape > 0.5;                         // start / wins: light outline, half the fog
+      vec3 col = rim ? (key ? mix(vColor, vec3(1.0), 0.75) : vColor * 0.55) : vColor;
+      gl_FragColor = vec4(mix(col, uFogColor, key ? 0.5 * fog : fog), 1.0);
     }`,
 });
 
 // ---------- state ----------
-let G = null;    // level: nodes, byId, links, adj, pos, start, wins, fromStart, toWin, ana, board
-let V = null;    // view:  payload + at (full -> view index), rep (state drawn for it, -1 = pruned away), members, adj, fromStart
+let G = null;    // level: nodes, byId, links (moves a -> b), out / in (move lists), stuck, pos, start, wins, fromStart, toWin, ana, board
+let V = null;    // view:  payload + at (full -> view index), rep (state drawn for it, -1 = pruned away), members, out, in, fromStart
 let points = null, colAttr = null, sizeAttr = null, viewSize = null;
 let selected = -1, viewSeq = 0;
-const lines = {};                                   // view | context | cut | path
+const lines = {}, layerSpecs = {};                  // view | context | cut | path -> drawn Group / [pairs, color, opacity, order]
 const texCache = new Map(), sprites = new Map();    // node -> {tex, mat, w, h, used} / Sprite
 const nodeVec = i => new THREE.Vector3().fromArray(G.pos, 3 * i);
 const viewName = () => [opts.pruned && 'pruned', opts.condensed && 'condensed'].filter(Boolean).join('+') || 'full';
@@ -204,27 +273,69 @@ function bfs(adj, sources) {
   for (let k = 0; k < q.length; k++) for (const v of adj[q[k]]) if (d[v] < 0) { d[v] = d[q[k]] + 1; q.push(v); }
   return d;
 }
-function adjacency(n, edges) {
-  const adj = Array.from({ length: n }, () => []);
-  for (const [a, b] of edges) { adj[a].push(b); adj[b].push(a); }
-  return adj;
+function moveLists(n, arcs) {          // [successors, predecessors] per node
+  const out = Array.from({ length: n }, () => []), inn = Array.from({ length: n }, () => []);
+  for (const [a, b] of arcs) { out[a].push(b); inn[b].push(a); }
+  return [out, inn];
 }
-// (Re)place a line layer; opacity null = solid.
-function setLines(name, pairs, color, opacity = null, order = 0) {
-  const old = lines[name];
-  if (old) { scene.remove(old); old.geometry.dispose(); old.material.dispose(); delete lines[name]; }
+// (Re)place a layer of moves a -> b: one LineSegments fading in from source (dim) to target, plus
+// one InstancedMesh of arrows: a head whose tip touches the target node, and a trail of smaller
+// ones every TRAIL_GAP back toward the source, so direction shows even where the head is hidden.
+// Each arrow takes the line's colour at its spot. opacity null = solid highlight: drawn after the
+// see-through edges (so edge opacity never covers it), unfogged. width (px) = bold: a thick line
+// over a dark outline, bigger arrows and a brighter source end.
+function setLines(name, pairs, color, opacity = null, order = 0, width = 0) {
+  layerSpecs[name] = [pairs, color, opacity, order, width];
+  drawLayer(name);
+}
+function drawLayer(name) {
+  const [pairs, color, opacity, order, width = 0] = layerSpecs[name], old = lines[name];
+  if (old) {
+    scene.remove(old);
+    old.traverse(o => { if (o.material) { o.material.dispose(); if (o.geometry !== ARROW) o.geometry.dispose(); } });
+    delete lines[name];
+  }
   if (!pairs.length) return;
-  const arr = new Float32Array(pairs.length * 6);
-  pairs.forEach(([a, b], k) => { arr.set(G.pos.subarray(3 * a, 3 * a + 3), 6 * k); arr.set(G.pos.subarray(3 * b, 3 * b + 3), 6 * k + 3); });
-  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(arr, 3));
-  const o = new THREE.LineSegments(geo, new THREE.LineBasicMaterial(
-    { color, transparent: opacity != null, opacity: opacity ?? 1, depthWrite: opacity == null, fog: opacity != null }));  // highlights stay crisp
-  Object.assign(o, { frustumCulled: false, renderOrder: order });
-  scene.add(lines[name] = o);
+  const arr = new Float32Array(pairs.length * 6), cols = new Float32Array(pairs.length * 6);
+  const head = new THREE.Color(color), tail = head.clone().multiplyScalar(width ? BOLD_TAIL : ARC_TAIL);
+  const mat = { transparent: true, opacity: opacity ?? 1, depthWrite: false, fog: opacity != null };  // highlights stay crisp
+  const tip = new THREE.Object3D(), a3 = new THREE.Vector3(), b3 = new THREE.Vector3(), c = new THREE.Color();
+  const placed = [];                                   // [matrix, colour] per arrow
+  pairs.forEach(([a, b], k) => {
+    arr.set(G.pos.subarray(3 * a, 3 * a + 3), 6 * k); arr.set(G.pos.subarray(3 * b, 3 * b + 3), 6 * k + 3);
+    tail.toArray(cols, 6 * k); head.toArray(cols, 6 * k + 3);
+    a3.fromArray(G.pos, 3 * a); b3.fromArray(G.pos, 3 * b);
+    const len = a3.distanceTo(b3);
+    if (!len) return;
+    const gap = Math.min(nodeRadius(b), len / 2), stop = len - nodeRadius(a);
+    for (let j = 0, d = gap; j <= TRAIL_MAX && (j === 0 || d < stop); j++, d += TRAIL_GAP) {   // d: distance back from b
+      tip.position.lerpVectors(b3, a3, d / len);
+      tip.lookAt(b3);
+      tip.scale.setScalar((j ? TRAIL_SCALE : 1) * (width ? BOLD_ARROW : 1));
+      tip.updateMatrix();
+      placed.push([tip.matrix.clone(), c.lerpColors(tail, head, 1 - d / len).clone()]);
+    }
+  });
+  const arrows = new THREE.InstancedMesh(ARROW, arrowMaterial(mat), placed.length);
+  placed.forEach(([m, col], k) => { arrows.setMatrixAt(k, m); arrows.setColorAt(k, col); });
+  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(arr, 3))
+    .setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const group = new THREE.Group();
+  if (width) {
+    const fat = new LineSegmentsGeometry().setPositions(arr).setColors(cols);
+    const outline = new LineSegments2(fat, new LineMaterial({ color: 0x000000, linewidth: width + BOLD_OUTLINE, ...mat, opacity: 0.75 }));
+    group.add(outline, new LineSegments2(fat, new LineMaterial({ vertexColors: true, linewidth: width, ...mat })), arrows);
+  } else group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, ...mat })), arrows);
+  group.traverse(o => Object.assign(o, { frustumCulled: false, renderOrder: order }));
+  if (width) group.children[0].renderOrder = order - 0.5;
+  scene.add(lines[name] = group);
 }
+const nodeRadius = i => (viewSize[i] || WORLD_SIZE[G.nodes[i].type]) * display.nodeSize / 2;
 function setEdgeOpacity() {
-  if (lines.view) lines.view.material.opacity = display.edgeOp;
-  if (lines.context) lines.context.material.opacity = display.edgeOp * CONTEXT_OP;
+  for (const [name, k] of [['view', 1], ['context', CONTEXT_OP]]) {
+    if (layerSpecs[name]) layerSpecs[name][2] = display.edgeOp * k;
+    lines[name]?.traverse(o => { if (o.material) o.material.opacity = display.edgeOp * k; });
+  }
 }
 
 // ---------- level ----------
@@ -232,12 +343,15 @@ async function loadLevel(name) {
   $('anaStats').textContent = 'loading…';
   const [data, ana] = await Promise.all([`data/${name}.json`, `data/${name}.analysis.json`].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.json())));
   clearLevel();
+  spreadOn = false;
   const nodes = data.nodes, byId = new Map(nodes.map((n, i) => [n.id, i]));
-  const links = data.links.map(l => [byId.get(l.source), byId.get(l.target)]), adj = adjacency(nodes.length, links);
+  const links = data.links.map(l => [byId.get(l.source), byId.get(l.target)]), [out, inn] = moveLists(nodes.length, links);
   const start = nodes.findIndex(n => n.type === 'start'), wins = nodes.flatMap((n, i) => n.type === 'win' ? [i] : []);
-  G = { nodes, byId, links, adj, start, wins, ana, name,
-        pos: Float32Array.from(nodes.flatMap(n => [n.x, n.y, n.z])),
-        fromStart: bfs(adj, [start]), toWin: bfs(adj, wins),
+  G = { nodes, byId, links, out, in: inn, start, wins, ana, name,
+        stuck: nodes.map((n, i) => n.type !== 'win' && !out[i].length),
+        pos: Float32Array.from(nodes.flatMap(n => [n.x, n.y, n.z])),    // drawn positions (layout + any pull apart)
+        base: Float32Array.from(nodes.flatMap(n => [n.x, n.y, n.z])),   // layout positions (every view)
+        fromStart: bfs(out, [start]), toWin: bfs(inn, wins),
         board: boardRenderer(data, n => COLORS[n.type]) };
   location.hash = name;
 
@@ -249,12 +363,13 @@ async function loadLevel(name) {
   geo.setAttribute('color', colAttr);
   geo.setAttribute('size', sizeAttr);
   geo.setAttribute('minPx', new THREE.BufferAttribute(Float32Array.from(nodes, n => MIN_PX[n.type]), 1));
+  geo.setAttribute('shape', new THREE.BufferAttribute(Float32Array.from(nodes, n => SHAPE[n.type] ?? 0), 1));
   points = Object.assign(new THREE.Points(geo, pointMat), { frustumCulled: false, renderOrder: 1 });
   scene.add(points);
 
   for (const k of ['slack', 'halo']) $(k).value = $(k + 'Val').textContent = opts[k] = ana.params[k];
   const shortest = Math.min(...wins.map(w => G.fromStart[w]).filter(d => d >= 0));
-  $('levelStats').textContent = `${N} states · ${links.length} edges · ${wins.length} win · ` +
+  $('levelStats').textContent = `${N} states · ${links.length} moves · ${wins.length} win · ${G.stuck.filter(Boolean).length} stuck · ` +
     `shortest solution ${shortest} moves · max depth ${Math.max(...G.fromStart)}`;
   await applyView();
   fitView(false);
@@ -262,6 +377,7 @@ async function loadLevel(name) {
 function clearLevel() {
   hideInfo();
   for (const k of Object.keys(lines)) setLines(k, []);
+  if (cutLabels) { scene.remove(cutLabels); cutLabels = null; }
   clearSprites();
   if (points) { scene.remove(points); points.geometry.dispose(); points = null; }
 }
@@ -288,78 +404,213 @@ function setView(v) {
   const N = G.nodes.length, at = new Int32Array(N).fill(-1), rep = new Int32Array(N).fill(-1);
   v.nodes.forEach((i, k) => { at[i] = k; rep[i] = i; });
   for (const g of v.groups) for (const i of g) rep[i] = g[0];
-  const adj = adjacency(N, v.edges);
-  V = { ...v, at, rep, adj, members: new Map(v.groups.map(g => [g[0], g])), fromStart: bfs(adj, [G.start]) };
+  const [out, inn] = moveLists(N, v.edges);
+  const dead = new Uint8Array(v.nodes.length);
+  for (const i of v.dead ?? []) dead[at[i]] = 1;
+  V = { ...v, at, rep, dead, out, in: inn, members: new Map(v.groups.map(g => [g[0], g])), fromStart: bfs(out, [G.start]),
+        pwin: v.absorb.map(a => a.reduce((x, y) => x + y, 0)) };
 
-  setLines('view', v.edges, EDGE, display.edgeOp);
-  setLines('context', opts.pruned ? G.links.filter(([a, b]) => rep[a] < 0 || rep[b] < 0) : [], EDGE, display.edgeOp * CONTEXT_OP);
-  setLines('cut', opts.cut ? v.cut : [], CUT, null, 2);
   // merged states vanish into the one kept for them, which grows with the number it holds
   G.nodes.forEach((n, i) => {
     viewSize[i] = rep[i] >= 0 && rep[i] !== i ? 0 : WORLD_SIZE[n.type] * (1 + 0.5 * Math.log2(V.members.get(i)?.length ?? 1));
   });
+  setLines('view', v.edges, EDGE, display.edgeOp);
+  setLines('context', opts.pruned ? G.links.filter(([a, b]) => rep[a] < 0 || rep[b] < 0)
+    .map(e => e.map(i => rep[i] >= 0 ? rep[i] : i)) : [], EDGE, display.edgeOp * CONTEXT_OP);
+  $('depth').max = Math.max(1, v.stats.levels?.length ?? 1);
+  opts.depth = Math.min(opts.depth, +$('depth').max);
+  $('depth').value = $('depthVal').textContent = opts.depth;
+  computeParts();
+  drawCuts();
+  applySpread();
   clearSprites();                                    // boards carry a ×N badge that depends on the view
   sizeAttr.array.set(viewSize); sizeAttr.needsUpdate = true;
   recolor();
   renderStats();
-  $('viewStatus').textContent = `${v.nodes.length} of ${N} states · ${v.edges.length} edges` +
+  $('viewStatus').textContent = `${v.nodes.length} of ${N} states · ${v.edges.length} moves` +
     (v.groups.length ? ` · ${v.groups.length} condensed states` : '');
   if (selected >= 0) select(rep[selected] >= 0 ? rep[selected] : selected, false);
 }
 
+// Recursive Cheeger cuts: moves cut at level <= depth, drawn one layer per level.
+const cutLevels = () => V.rcut ?? V.cut.map(([a, b]) => [a, b, 1]);
+function drawCuts() {
+  for (let l = 1; l <= MAX_DEPTH; l++)
+    setLines(`cut${l}`, opts.cut && l <= opts.depth ? cutLevels().filter(e => e[2] === l) : [], cutColor(l), null, 2, CUT_WIDTH);
+  drawCutLabels();
+}
+// A bold white level number at the middle of each cut move (one per pair of states), a fixed
+// size on screen and always on top.
+const LABEL_PX = 16, labelMats = new Map();          // level -> SpriteMaterial
+let cutLabels = null;
+function labelMat(l) {
+  if (!labelMats.has(l)) {
+    const cv = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = cv.getContext('2d');
+    Object.assign(g, { font: 'bold 44px system-ui, sans-serif', textAlign: 'center', textBaseline: 'middle',
+                       lineWidth: 8, lineJoin: 'round', strokeStyle: 'rgba(0,0,0,0.85)', fillStyle: '#fff' });
+    g.strokeText(l, 32, 34); g.fillText(l, 32, 34);
+    const tex = Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace });
+    labelMats.set(l, new THREE.SpriteMaterial({ map: tex, sizeAttenuation: false, depthTest: false, depthWrite: false, fog: false }));
+  }
+  return labelMats.get(l);
+}
+function sizeCutLabels() {                           // sizeAttenuation off: scale is in units of the projected height
+  const s = 2 * LABEL_PX / (innerHeight * camera.projectionMatrix.elements[5]);
+  cutLabels?.children.forEach(o => o.scale.set(s, s, 1));
+}
+function drawCutLabels() {
+  if (cutLabels) { scene.remove(cutLabels); cutLabels = null; }
+  if (!opts.cut) return;
+  const seen = new Set(), a3 = new THREE.Vector3(), b3 = new THREE.Vector3();
+  cutLabels = Object.assign(new THREE.Group(), { renderOrder: 10 });   // a Group's renderOrder sorts its children: above every line layer
+  for (const [a, b, l] of cutLevels()) {
+    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    if (l > opts.depth || seen.has(key)) continue;
+    seen.add(key);
+    const s = new THREE.Sprite(labelMat(l));
+    s.position.addVectors(a3.fromArray(G.pos, 3 * a), b3.fromArray(G.pos, 3 * b)).multiplyScalar(0.5);
+    s.renderOrder = 3;
+    cutLabels.add(s);
+  }
+  sizeCutLabels();
+  scene.add(cutLabels);
+}
+// Parts at the current depth: components of the cut graph (dead ends left out) once every
+// move cut at level <= depth is removed. V.part[k] = part number (0 = largest), -1 = left out.
+function computeParts() {
+  [V.part, V.nparts] = partsAt(opts.depth);
+}
+function partsAt(depth) {
+  const n = V.nodes.length, up = Int32Array.from({ length: n }, (_, k) => k);
+  const find = k => { while (up[k] !== k) k = up[k] = up[up[k]]; return k; };
+  const cut = new Set(cutLevels().filter(e => e[2] <= depth).map(([a, b]) => `${a},${b}`));
+  for (const [a, b] of V.edges) {
+    const i = V.at[a], j = V.at[b];
+    if (V.side[i] != null && V.side[j] != null && !cut.has(`${a},${b}`)) up[find(i)] = find(j);
+  }
+  const size = new Map();
+  for (let k = 0; k < n; k++) if (V.side[k] != null) size.set(find(k), (size.get(find(k)) ?? 0) + 1);
+  const rank = new Map([...size].sort((x, y) => y[1] - x[1]).map(([r], k) => [r, k]));
+  return [Int32Array.from({ length: n }, (_, k) => V.side[k] == null ? -1 : rank.get(find(k))), rank.size];
+}
+
+// Pull the parts apart: at each level l <= depth, every part moves away from the part it was
+// cut out of (level l-1), along the line between their centroids, by pullAmt * radius * SPREAD_DECAY^(l-1).
+// States outside the cut (pruned away, dead ends, merged) follow their nearest state in it.
+const SPREAD_DECAY = 0.55;
+let spreadOn = false;                                // G.pos currently differs from G.base
+function applySpread() {
+  const on = opts.spread && opts.pullAmt > 0;
+  if (!on && !spreadOn) return;
+  spreadOn = on;
+  const N = G.nodes.length, off = new Float32Array(3 * N), base = G.base;
+  if (on) {
+    const n = V.nodes.length, R = new THREE.Box3().setFromArray(base).getBoundingSphere(new THREE.Sphere()).radius;
+    const centroids = part => {                      // part id -> [x, y, z] mean of base positions
+      const sum = new Map();
+      for (let k = 0; k < n; k++) {
+        if (part[k] < 0) continue;
+        const s = sum.get(part[k]) ?? sum.set(part[k], [0, 0, 0, 0]).get(part[k]), i = 3 * V.nodes[k];
+        s[0] += base[i]; s[1] += base[i + 1]; s[2] += base[i + 2]; s[3]++;
+      }
+      for (const s of sum.values()) for (let j = 0; j < 3; j++) s[j] /= s[3];
+      return sum;
+    };
+    let prev = Int32Array.from({ length: n }, (_, k) => V.side[k] == null ? -1 : 0), prevC = centroids(prev);
+    for (let l = 1; l <= opts.depth; l++) {
+      const [part] = partsAt(l), C = centroids(part), amt = opts.pullAmt * R * SPREAD_DECAY ** (l - 1);
+      const shift = new Map();                       // part -> its offset at this level
+      for (let k = 0; k < n; k++) {
+        if (part[k] < 0) continue;
+        if (!shift.has(part[k])) {
+          const c = C.get(part[k]), q = prevC.get(prev[k]);
+          const d = new THREE.Vector3(c[0] - q[0], c[1] - q[1], c[2] - q[2]);
+          shift.set(part[k], d.lengthSq() > 1e-9 ? d.normalize().multiplyScalar(amt) : d);
+        }
+        const d = shift.get(part[k]), i = 3 * V.nodes[k];
+        off[i] += d.x; off[i + 1] += d.y; off[i + 2] += d.z;
+      }
+      [prev, prevC] = [part, C];
+    }
+    const has = new Uint8Array(N), q = [];           // everything else: offset of the nearest state in the cut
+    for (let k = 0; k < n; k++) if (V.side[k] != null) { has[V.nodes[k]] = 1; q.push(V.nodes[k]); }
+    for (let h = 0; h < q.length; h++) for (const j of [...G.out[q[h]], ...G.in[q[h]]]) if (!has[j]) {
+      has[j] = 1; q.push(j); off.copyWithin(3 * j, 3 * q[h], 3 * q[h] + 3);
+    }
+  }
+  for (let i = 0; i < 3 * N; i++) G.pos[i] = base[i] + off[i];
+  points.geometry.attributes.position.needsUpdate = true;
+  for (const name of Object.keys(layerSpecs)) drawLayer(name);
+  drawCutLabels();
+  for (const [i, s] of sprites) s.position.copy(nodeVec(i));
+}
+
 function recolor() {
   const arr = colAttr.array, mode = opts.color, c = new THREE.Color();
-  const hits = mode === 'hit' ? V.hit.filter(h => h > 0) : [];
-  const lo = Math.log1p(Math.min(...hits)), hi = Math.log1p(Math.max(...hits));
+  const lo = Math.log10(Math.min(1, ...V.pwin.filter(p => p > 0)));      // log scale: lo -> 100%
   G.nodes.forEach((n, i) => {
     const k = V.at[i];
-    if (mode === 'type' || k < 0 || mode === 'hit' && n.type !== 'state') c.set(COLORS[n.b != null || mode !== 'type' ? n.type : 'nopic']);
-    else if (mode === 'side') c.set(V.side[k] == null ? NULL_GRAY : SIDE[V.side[k]]);
+    if (mode === 'type' || k < 0 || mode === 'win' && n.type !== 'state')
+      c.set(COLORS[n.b == null && mode === 'type' ? 'nopic' : n.type === 'state' && G.stuck[i] ? 'stuck' : n.type]);
+    else if (mode === 'side') V.side[k] == null ? c.set(NULL_GRAY) : opts.depth > 1 ? c.copy(partColor(V.part[k])) : c.set(SIDE[V.side[k]]);
+    else if (V.pwin[k] <= 0) c.set(DOOMED);
     else {
-      const t = Math.min(1, Math.max(0, (Math.log1p(V.hit[k]) - lo) / (hi - lo || 1))) * (HEAT.length - 1), j = Math.min(HEAT.length - 2, Math.floor(t));
+      const t = (lo < 0 ? 1 - Math.log10(V.pwin[k]) / lo : 1) * (HEAT.length - 1), j = Math.min(HEAT.length - 2, Math.floor(t));
       c.lerpColors(HEAT[j], HEAT[j + 1], t - j);
     }
     if (V.rep[i] < 0) c.multiplyScalar(DIM);
+    else if (k >= 0 && V.dead[k]) c.lerp(scene.background, DEAD_FADE);
     c.toArray(arr, 3 * i);
   });
   colAttr.needsUpdate = true;
-  $('sideLegend').hidden = mode !== 'side';
-  $('heatLegend').hidden = mode !== 'hit';
-  if (hits.length) { $('heatLo').textContent = fmt(Math.min(...hits), 1); $('heatHi').textContent = fmt(Math.max(...hits), 0); }
+  $('sideLegend').hidden = mode !== 'side' || opts.depth > 1;
+  $('partLegend').hidden = mode !== 'side' || opts.depth === 1;
+  $('partLegend').textContent = `${V.nparts} parts after ${opts.depth} levels of cuts, each its own colour`;
+  $('heatLegend').hidden = mode !== 'win';
+  $('heatLo').textContent = pct(10 ** lo);
 }
 
+const pct = p => p > 0 && p < 1e-3 ? `${(100 * p).toPrecision(2)}%`          // never round to 0% or 100%
+  : p < 1 && p > 0.999 ? `${(100 - 100 * (1 - p)).toFixed(1 - Math.floor(Math.log10(100 * (1 - p))))}%` : `${(100 * p).toFixed(1)}%`;
 function renderStats() {
   const st = V.stats, row = (label, val, title = '') => `<tr title="${title}"><td>${label}</td><td>${val}</td></tr>`;
-  const pct = p => `${(100 * p).toFixed(p > 0 && p < 0.001 ? 2 : 1)}%`;
   $('anaStats').innerHTML = `
     <div>Current view: <b>${V.view.replace('+', ' + ')}</b>${opts.pruned ? ` <span class="muted">slack ${V.slack}, halo ${V.halo}</span>` : ''}</div>
     <table class="stats">
-      ${row('States / edges', `${st.nodes} / ${st.edges}`)}
+      ${row('States / moves', `${st.nodes} / ${st.edges}`)}
+      ${st.dead_ends ? row('Dead ends (left out of the cut)', st.dead_ends, 'condensed states with one neighbour, other than start and wins: faded, and the Cheeger cut ignores them') : ''}
       ${row('λ₂ (normalized L)', fmt(st.lambda2_norm), 'second-smallest eigenvalue of the normalized Laplacian (spectral gap)')}
       ${row('Cheeger φ', `<span class="muted">${st.method === 'exact' ? 'exact' : 'sweep ≥'}</span> ${fmt(st.phi)}`, 'conductance: min cut(S)/min(vol S, vol S̄). Sweep values are upper bounds.')}
       ${row('φ bounds λ₂/2 … √2λ₂', `${fmt(st.phi_bounds[0])}–${fmt(st.phi_bounds[1], 3)}`, 'Cheeger inequality')}
       ${row('Edge expansion h', fmt(st.h), 'min cut(S)/min(|S|, |S̄|)')}
-      ${row('Cut edges / smaller side', `${st.cut_size} / ${st.smaller_side}`)}
-      ${row('E[random moves to win]', fmt(st.expected_moves, 1), 'expected steps of a uniform random walk from the start until it first hits a win')}
-      ${row('Stationary win rate', fmt(st.stationary_win_rate), 'long-run fraction of time a random walker spends on win states (deg/2|E|)')}
+      ${row('Cut moves / smaller side', `${st.cut_size} / ${st.smaller_side}`)}
+      ${row('Cut moves forward / back', `${st.cut_forward} / ${st.cut_back}${st.cut_back === 0 && st.cut_forward ? ' <span class="muted">no return</span>' : ''}`,
+        "moves across the cut leaving the start's side / returning to it. 0 back = a point of no return")}
+      ${(st.levels ?? []).filter(L => L.level > 1 && L.level <= opts.depth).map(L => row(
+        `<i class="swatch" style="background:${cutColor(L.level)}"></i> Level ${L.level} cut`,
+        `${L.cut_size} moves · ${L.parts} parts`,
+        `re-cut ${L.parts_cut} parts; their φ ranged ${fmt(L.phi_min)}–${fmt(L.phi_max)}`)).join('')}
+      ${row('States that can still win', `${st.can_win} of ${st.nodes}`)}
+      ${row('E[moves until the game ends]', fmt(st.expected_moves, 1), 'a random player: expected moves from the start until a win or getting stuck')}
     </table>
-    <div class="muted" style="margin-top:8px">Which win a random walk from the start reaches first</div>
+    <div class="muted" style="margin-top:8px">How a random player's game ends, from the start</div>
     <div class="winChart">
-      ${G.wins.map((w, k) => { const p = st.first_win_prob[k]; return `
+      ${[...G.wins.map((w, k) => [`win ${k + 1}`, st.first_win_prob[k], k]), ['stuck', st.stuck_prob, -1]].map(([label, p, k]) => `
         <div class="row" data-k="${k}">
-          <span class="lbl">win ${k + 1}</span>
-          <div class="track"><div class="fill" style="width:${p > 0 ? `max(2px, ${100 * p}%)` : 0}"></div></div>
+          <span class="lbl">${label}</span>
+          <div class="track"><div class="fill${k < 0 ? ' stuck' : ''}" style="width:${p > 0 ? `max(2px, ${100 * p}%)` : 0}"></div></div>
           <span class="val">${pct(p)}</span>
-        </div>`; }).join('')}
+        </div>`).join('')}
       <div class="axis"><span>0%</span><span>50%</span><span>100%</span></div>
     </div>
-    ${opts.condensed ? '<div class="muted" style="margin-top:6px">Condensed stats treat each junction as one state and each junction-to-junction path as one move.</div>' : ''}`;
+    ${opts.condensed ? '<div class="muted" style="margin-top:6px">Condensed: each forced run of moves counts as one move. Win / stuck chances are exact.</div>' : ''}`;
   $('anaStats').querySelectorAll('.winChart .row').forEach(el => {
     const k = +el.dataset.k, w = G.wins[k], tip = $('tip');
-    el.onclick = () => select(w);
+    if (k >= 0) el.onclick = () => select(w);
     el.onmousemove = e => {
-      tip.innerHTML = `win ${k + 1} · ${G.nodes[w].id}<br>P(reached first) ${fmt(st.first_win_prob[k], 4)} · ` +
-        `shortest solution ${G.fromStart[w]} moves<br><span style="color:#9aa3b5">click to focus</span>`;
+      tip.innerHTML = k < 0 ? `stuck: no legal moves left${opts.pruned ? ', or left the pruned view' : ''}<br>P ${fmt(st.stuck_prob, 4)}`
+        : `win ${k + 1} · ${G.nodes[w].id}<br>P(this win) ${fmt(st.first_win_prob[k], 4)} · ` +
+          `shortest solution ${G.fromStart[w]} moves<br><span style="color:#9aa3b5">click to focus</span>`;
       Object.assign(tip.style, { left: e.clientX + 14 + 'px', top: e.clientY + 10 + 'px', display: 'block' });
     };
     el.onmouseleave = () => { tip.style.display = 'none'; };
@@ -452,14 +703,14 @@ function pick(mx, my, radiusPx = 10) {
 }
 
 // ---------- selection / info panel ----------
-function pathFromStart(i, adj, d) {
+function pathFromStart(i, preds, d) {       // a shortest move sequence start -> i, walked backwards
   const p = [i];
-  while (d[i] > 0 && (i = adj[i].find(j => d[j] === d[i] - 1)) !== undefined) p.push(i);
-  return p;
+  while (d[i] > 0 && (i = preds[i].find(j => d[j] === d[i] - 1)) !== undefined) p.push(i);
+  return p.reverse();
 }
 function select(i, fly = true) {
   selected = i;
-  const p = V.at[i] >= 0 ? pathFromStart(i, V.adj, V.fromStart) : pathFromStart(i, G.adj, G.fromStart);
+  const p = V.at[i] >= 0 ? pathFromStart(i, V.in, V.fromStart) : pathFromStart(i, G.in, G.fromStart);
   setLines('path', p.slice(1).map((v, k) => [p[k], v]), '#ffffff', null, 3);
   if (fly) { const t = nodeVec(i); flyTo(t, t.clone().addScaledVector(camera.position.clone().sub(t).normalize(), 35)); }
   showInfo(i);
@@ -482,28 +733,34 @@ function showInfo(i) {
   const side = s => s == null ? '—' : `<i class="dot" style="background:${SIDE[s]}"></i>${s ? 'S' : 'S̄'}`;
   $('info').innerHTML = `
     <span class="close" id="closeInfo">✕</span>
-    <b style="color:${COLORS[n.type]}">${n.type.toUpperCase()}</b> <span class="hash">${n.id}</span>
+    <b style="color:${COLORS[G.stuck[i] ? 'stuck' : n.type]}">${G.stuck[i] ? 'STUCK' : n.type.toUpperCase()}</b> <span class="hash">${n.id}</span>
     ${n.b != null ? `<div id="infoBoard"></div>${G.board.key()}` : '<p><i>No board for this state in states.txt.</i></p>'}
     <table class="stats">
-      ${row('Moves from start', G.fromStart[i])}
-      ${row('Fewest moves to a win', G.toWin[i] >= 0 ? G.toWin[i] : 'unreachable')}
+      ${row('Fewest moves from start', G.fromStart[i] >= 0 ? G.fromStart[i] : 'unreachable')}
+      ${row('Fewest moves to a win', G.toWin[i] >= 0 ? G.toWin[i] : "can't win")}
       ${k < 0 ? row('In view', 'no, pruned away') : [
-        row(`E[random moves to win] <span class="muted">${V.view}</span>`, fmt(V.hit[k], 1)),
-        row('Cheeger side', side(V.side[k])),
-        ...G.wins.map((w, j) => row(`P(first win = win ${j + 1})`, fmt(V.absorb[k][j], 3)))].join('')}
+        row(`Chance a random player wins <span class="muted">${V.view}</span>`, pct(V.pwin[k])),
+        row('E[moves until the game ends]', fmt(V.hit[k], 1)),
+        row('Cheeger side', V.dead[k] ? '<span class="muted">dead end, left out</span>' : side(V.side[k])),
+        ...(opts.depth > 1 && V.part[k] >= 0 ? [row(`Part at depth ${opts.depth}`,
+          `<i class="dot" style="background:#${partColor(V.part[k]).getHexString()}"></i>${V.part[k] + 1} of ${V.nparts}`)] : []),
+        ...G.wins.map((w, j) => row(`P(ends at win ${j + 1})`, fmt(V.absorb[k][j], 3)))].join('')}
     </table>
     ${grp.length ? `<div class="muted" style="margin:6px 0 2px">Condensed into this state: ${grp.length} states, by moves from start</div>
       <div id="members" class="grid"></div>` : ''}
-    <div class="muted" style="margin:6px 0 2px">Neighbours</div>
-    <div id="nbrs" class="grid"></div>`;
+    <div class="muted" style="margin:6px 0 2px">Moves from here</div>
+    <div id="nbrs" class="grid"></div>
+    <div class="muted" style="margin:6px 0 2px">Reached from</div>
+    <div id="preds" class="grid"></div>`;
   if (n.b != null) $('infoBoard').append(Object.assign(G.board.draw(n, 64, n.type === 'state' ? 0 : 10), { className: 'full' }));
   const members = [...grp].sort((a, b) => G.fromStart[a] - G.fromStart[b]);
   $('members')?.append(...members.slice(0, MAX_MEMBER_TILES).map(j => tile(j, `${G.fromStart[j]}${j === i ? ' (shown)' : ''}`)),
                        ...(members.length > MAX_MEMBER_TILES ? [`+${members.length - MAX_MEMBER_TILES} more`] : []));
-  $('nbrs').append(...(k >= 0 ? V.adj : G.adj)[i].map(j => {
-    const m = G.nodes[j];
-    return tile(j, `${m.type !== 'state' ? m.type + ' ' : ''}${G.toWin[j] >= 0 ? G.toWin[j] + ' to win' : ''}`, () => select(j));
-  }));
+  const nbTile = j => tile(j, G.nodes[j].type !== 'state' ? G.nodes[j].type : G.stuck[j] ? 'stuck'
+    : G.toWin[j] >= 0 ? `${G.toWin[j]} to win` : "can't win", () => select(j));
+  const [out, inn] = k >= 0 ? [V.out, V.in] : [G.out, G.in];
+  $('nbrs').append(...(out[i].length ? out[i].map(nbTile) : [G.stuck[i] ? 'none: stuck' : n.type === 'win' ? 'none: won' : 'none in this view']));
+  $('preds').append(...(inn[i].length ? inn[i].map(nbTile) : ['none']));
   $('info').style.display = 'block';
   $('closeInfo').onclick = hideInfo;
 }
@@ -527,12 +784,13 @@ function updateHover() {
   if (i < 0) { tip.style.display = 'none'; return; }
   const n = G.nodes[i], k = V.at[i], grp = V.members.get(i);
   tip.innerHTML = `${n.type.toUpperCase()} · ${n.id}${grp ? ` · ${grp.length} states condensed` : ''}<br>` +
-    `depth ${G.fromStart[i]} · ${G.toWin[i] >= 0 ? G.toWin[i] + ' to win' : 'no win'}${k >= 0 ? ` · E[walk] ${fmt(V.hit[k], 0)}` : ''}`;
+    `depth ${G.fromStart[i]} · ${G.stuck[i] ? 'stuck' : G.toWin[i] >= 0 ? G.toWin[i] + ' to win' : "can't win"}${k >= 0 ? ` · P(win) ${pct(V.pwin[k])}` : ''}`;
   Object.assign(tip.style, { left: hoverXY[0] + 14 + 'px', top: hoverXY[1] + 10 + 'px', display: 'block' });
 }
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  sizeCutLabels();
 });
 
 // ---------- UI wiring ----------
@@ -544,7 +802,19 @@ for (const k of Object.keys(display)) {
   $(k).oninput = upd; upd();
 }
 for (const k of ['pruned', 'condensed']) $(k).onchange = e => { opts[k] = e.target.checked; applyView(); };
-$('cut').onchange = e => { opts.cut = e.target.checked; setLines('cut', opts.cut ? V.cut : [], CUT, null, 2); };
+$('cut').onchange = e => { opts.cut = e.target.checked; drawCuts(); };
+let spreadTimer = null;
+$('spreadOn').onchange = e => { opts.spread = e.target.checked; applySpread(); };
+$('spread').oninput = e => {
+  opts.pullAmt = +e.target.value; $('spreadVal').textContent = opts.pullAmt;
+  if (opts.spread) { clearTimeout(spreadTimer); spreadTimer = setTimeout(applySpread, 60); }
+};
+$('spreadVal').textContent = opts.pullAmt;
+$('depth').oninput = e => {
+  opts.depth = +e.target.value; $('depthVal').textContent = opts.depth;
+  computeParts(); drawCuts(); applySpread(); recolor(); renderStats();
+  if (selected >= 0) showInfo(selected);
+};
 let sliderTimer = null;
 for (const k of ['slack', 'halo']) $(k).oninput = e => {
   opts[k] = +e.target.value; $(k + 'Val').textContent = opts[k];

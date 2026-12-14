@@ -43,8 +43,12 @@ def spectral_seed(n, r, c, dim=3, link_len=10.0, seed=0):
     return pos
 
 
-def force_layout(n, r, c, pos=None, link_len=10.0, stiff=1.5, repel=30.0, k_near=12,
-                 far=0.5, grid=8, iters=None, velocity_decay=0.3, seed=0, verbose=False):
+# The parameters build.py lays every level out with.
+LAYOUT = dict(link_len=10.0, stiff=1.5, repel=15.0, far=0.03, iters=None)
+
+
+def force_layout(n, r, c, pos=None, link_len=10.0, stiff=1.5, repel=15.0, k_near=12,
+                 far=0.03, grid=8, iters=None, velocity_decay=0.3, seed=0, verbose=False):
     rng = np.random.default_rng(seed)
     r, c = np.asarray(r), np.asarray(c)
     if pos is None:

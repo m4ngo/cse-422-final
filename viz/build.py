@@ -1,7 +1,7 @@
 """Preprocess the Dataset/ levels for the 3D state-graph viewer.
 
 For every level directory in Dataset/ (dump.txt + states.txt):
-  * parse dump.txt into an undirected graph (A->B and B->A become one edge, self-loops
+  * parse dump.txt into a directed graph (link source -> target = a legal move, self-loops
     dropped) and lay it out in 3D offline (layout.py)       -> viz/data/<level>.json
   * attach each state's board from states.txt: the graph gets "board" ("WxH") and "objs"
     (the distinct object lists; only apples change), each node "o" (objs index) and
@@ -27,12 +27,13 @@ from pathlib import Path
 import numpy as np
 
 from analysis import VIEWS, analyze_level
-from layout import force_layout
+from layout import LAYOUT, force_layout
 
 ROOT = Path(__file__).resolve().parent.parent
 DATASET = ROOT / "Dataset"
 DATA = Path(__file__).resolve().parent / "data"
-STAT_KEYS = ["nodes", "edges", "lambda2_norm", "phi", "method", "h", "expected_moves", "stationary_win_rate"]
+STAT_KEYS = ["nodes", "edges", "lambda2_norm", "phi", "method", "h", "cut_forward", "cut_back",
+             "can_win", "win_prob", "stuck_prob", "expected_moves"]
 
 
 def node_type(h):
@@ -53,16 +54,19 @@ def parse_edges(level_dir):
         if parts:
             key, *succ = parts
             nodes.update(parts)
-            edges.update(tuple(sorted((key, s))) for s in succ if s != key)
+            edges.update((key, s) for s in succ if s != key)
     return sorted(nodes), sorted(edges)
+
+
+def layout_params(args):
+    return {k: getattr(args, k) for k in LAYOUT}
 
 
 def layout_graph(level_dir, args):
     ids, edges = parse_edges(level_dir)
     ix = {h: i for i, h in enumerate(ids)}
     pos = np.round(force_layout(len(ids), [ix[a] for a, _ in edges], [ix[b] for _, b in edges],
-                                link_len=args.link_len, stiff=args.stiff, repel=args.repel,
-                                far=args.far, iters=args.iters), 2)
+                                **layout_params(args)), 2)
     return {"level": level_dir.name,
             "nodes": [{"id": h, "type": node_type(h), "x": float(x), "y": float(y), "z": float(z)}
                       for h, (x, y, z) in zip(ids, pos)],
@@ -115,11 +119,11 @@ def write_stats_csv(index):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("prefix", nargs="?", default="", help="only rebuild levels whose name starts with this")
-    ap.add_argument("--link-len", type=float, default=10.0, help="spring rest length")
-    ap.add_argument("--stiff", type=float, default=1.5, help="spring stiffness (divided by min endpoint degree)")
-    ap.add_argument("--repel", type=float, default=15.0, help="local node repulsion")
-    ap.add_argument("--far", type=float, default=0.03, help="long-range repulsion between regions")
-    ap.add_argument("--iters", type=int, default=None, help="simulation steps (default scales with size)")
+    ap.add_argument("--link-len", type=float, default=LAYOUT["link_len"], help="spring rest length")
+    ap.add_argument("--stiff", type=float, default=LAYOUT["stiff"], help="spring stiffness (divided by min endpoint degree)")
+    ap.add_argument("--repel", type=float, default=LAYOUT["repel"], help="local node repulsion")
+    ap.add_argument("--far", type=float, default=LAYOUT["far"], help="long-range repulsion between regions")
+    ap.add_argument("--iters", type=int, default=LAYOUT["iters"], help="simulation steps (default scales with size)")
     ap.add_argument("--analysis-only", action="store_true", help="keep layouts, redo analysis")
     ap.add_argument("--states-only", action="store_true", help="keep layouts + analysis, re-read states.txt")
     ap.add_argument("--slack", type=int, default=2, help="pruned: extra moves allowed over shortest path")
@@ -134,6 +138,8 @@ def main():
         relayout = not out.exists() or chosen and not (args.analysis_only or args.states_only)
         t0 = time.time()
         g = layout_graph(d, args) if relayout else json.loads(out.read_text())
+        g.pop("layout", None)
+        g["links"] = [{"source": a, "target": b} for a, b in parse_edges(d)[1]]   # cheap; keeps the layout
         old = g.pop("meta", {})
         missing = attach_states(g, d)
         reanalyse = relayout or chosen and args.analysis_only or not (DATA / f"{d.name}.analysis.json").exists()

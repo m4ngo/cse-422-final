@@ -8,7 +8,7 @@
   "state": 10,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.0,
+   "seconds": 0.2,
    "full": {
     "nodes": 12,
     "edges": 11,
@@ -16,8 +16,12 @@
     "phi": 0.09090909090909091,
     "method": "exact",
     "h": 0.16666666666666666,
-    "expected_moves": 120.99999999999989,
-    "stationary_win_rate": 0.045454545454545456
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 12,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 11.0
    },
    "pruned": {
     "nodes": 12,
@@ -26,8 +30,12 @@
     "phi": 0.09090909090909091,
     "method": "exact",
     "h": 0.16666666666666666,
-    "expected_moves": 120.99999999999989,
-    "stationary_win_rate": 0.045454545454545456
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 12,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 11.0
    },
    "condensed": {
     "nodes": 2,
@@ -36,8 +44,12 @@
     "phi": 1.0,
     "method": "exact",
     "h": 1.0,
-    "expected_moves": 1.0,
-    "stationary_win_rate": 0.5
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 2,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 1.0
    },
    "pruned+condensed": {
     "nodes": 2,
@@ -46,8 +58,12 @@
     "phi": 1.0,
     "method": "exact",
     "h": 1.0,
-    "expected_moves": 1.0,
-    "stationary_win_rate": 0.5
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 2,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 1.0
    }
   }
  },
@@ -60,7 +76,7 @@
   "state": 17,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.4,
+   "seconds": 0.6,
    "full": {
     "nodes": 19,
     "edges": 18,
@@ -68,38 +84,54 @@
     "phi": 0.058823529411764705,
     "method": "exact",
     "h": 0.1111111111111111,
-    "expected_moves": 167.99999999999937,
-    "stationary_win_rate": 0.027777777777777776
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 7,
+    "win_prob": 0.25,
+    "stuck_prob": 0.75,
+    "expected_moves": 4.875
    },
    "pruned": {
-    "nodes": 18,
-    "edges": 17,
-    "lambda2_norm": 0.032603532707235545,
-    "phi": 0.058823529411764705,
+    "nodes": 16,
+    "edges": 15,
+    "lambda2_norm": 0.03918147707464643,
+    "phi": 0.06666666666666667,
     "method": "exact",
-    "h": 0.1111111111111111,
-    "expected_moves": 155.99999999999932,
-    "stationary_win_rate": 0.029411764705882353
+    "h": 0.125,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 7,
+    "win_prob": 0.25,
+    "stuck_prob": 0.75,
+    "expected_moves": 4.625
    },
    "condensed": {
-    "nodes": 5,
-    "edges": 4,
+    "nodes": 9,
+    "edges": 8,
     "lambda2_norm": 0.2928932188134523,
     "phi": 0.3333333333333333,
     "method": "exact",
     "h": 0.5,
-    "expected_moves": 12.000000000000002,
-    "stationary_win_rate": 0.125
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 3,
+    "win_prob": 0.25,
+    "stuck_prob": 0.75,
+    "expected_moves": 2.25
    },
    "pruned+condensed": {
-    "nodes": 5,
-    "edges": 4,
+    "nodes": 9,
+    "edges": 8,
     "lambda2_norm": 0.2928932188134523,
     "phi": 0.3333333333333333,
     "method": "exact",
     "h": 0.5,
-    "expected_moves": 12.000000000000002,
-    "stationary_win_rate": 0.125
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 3,
+    "win_prob": 0.25,
+    "stuck_prob": 0.75,
+    "expected_moves": 2.625
    }
   }
  },
@@ -112,7 +144,7 @@
   "state": 128,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.2,
+   "seconds": 2.4,
    "full": {
     "nodes": 135,
     "edges": 155,
@@ -120,38 +152,54 @@
     "phi": 0.025974025974025976,
     "method": "sweep",
     "h": 0.05970149253731343,
-    "expected_moves": 184.58889224941578,
-    "stationary_win_rate": 0.01935483870967742
+    "cut_forward": 2,
+    "cut_back": 2,
+    "can_win": 125,
+    "win_prob": 0.3846153846153845,
+    "stuck_prob": 0.6153846153846154,
+    "expected_moves": 28.3076923076923
    },
    "pruned": {
-    "nodes": 133,
-    "edges": 153,
-    "lambda2_norm": 0.006861194085022234,
-    "phi": 0.02631578947368421,
+    "nodes": 131,
+    "edges": 148,
+    "lambda2_norm": 0.007014774491399252,
+    "phi": 0.02702702702702703,
     "method": "sweep",
-    "h": 0.06060606060606061,
-    "expected_moves": 183.4441653003679,
-    "stationary_win_rate": 0.0196078431372549
+    "h": 0.06153846153846154,
+    "cut_forward": 2,
+    "cut_back": 2,
+    "can_win": 110,
+    "win_prob": 0.2520623281393217,
+    "stuck_prob": 0.7479376718606783,
+    "expected_moves": 17.69019248395967
    },
    "condensed": {
-    "nodes": 59,
-    "edges": 79,
+    "nodes": 67,
+    "edges": 87,
     "lambda2_norm": 0.025479807265825515,
     "phi": 0.05128205128205128,
     "method": "sweep",
     "h": 0.13793103448275862,
-    "expected_moves": 46.57197270087313,
-    "stationary_win_rate": 0.0379746835443038
+    "cut_forward": 2,
+    "cut_back": 2,
+    "can_win": 59,
+    "win_prob": 0.38461538461538447,
+    "stuck_prob": 0.6153846153846155,
+    "expected_moves": 16.307692307692303
    },
    "pruned+condensed": {
-    "nodes": 58,
-    "edges": 78,
-    "lambda2_norm": 0.026003404544878587,
-    "phi": 0.05263157894736842,
+    "nodes": 66,
+    "edges": 83,
+    "lambda2_norm": 0.02762074880872191,
+    "phi": 0.05555555555555555,
     "method": "sweep",
-    "h": 0.14285714285714285,
-    "expected_moves": 46.350834704438924,
-    "stationary_win_rate": 0.038461538461538464
+    "h": 0.14814814814814814,
+    "cut_forward": 2,
+    "cut_back": 2,
+    "can_win": 52,
+    "win_prob": 0.2520623281393217,
+    "stuck_prob": 0.7479376718606783,
+    "expected_moves": 9.97891842346471
    }
   }
  },
@@ -164,7 +212,7 @@
   "state": 46,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.1,
+   "seconds": 0.5,
    "full": {
     "nodes": 49,
     "edges": 48,
@@ -172,38 +220,54 @@
     "phi": 0.02127659574468085,
     "method": "sweep",
     "h": 0.041666666666666664,
-    "expected_moves": 433.00000000000097,
-    "stationary_win_rate": 0.020833333333333332
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 27,
+    "win_prob": 0.5,
+    "stuck_prob": 0.5,
+    "expected_moves": 12.5
    },
    "pruned": {
-    "nodes": 35,
-    "edges": 34,
-    "lambda2_norm": 0.007217137331240375,
-    "phi": 0.030303030303030304,
+    "nodes": 33,
+    "edges": 32,
+    "lambda2_norm": 0.007238318916066235,
+    "phi": 0.03225806451612903,
     "method": "sweep",
-    "h": 0.058823529411764705,
-    "expected_moves": 265.0000000000003,
-    "stationary_win_rate": 0.029411764705882353
+    "h": 0.0625,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 27,
+    "win_prob": 0.5,
+    "stuck_prob": 0.5,
+    "expected_moves": 9.0
    },
    "condensed": {
-    "nodes": 5,
-    "edges": 4,
+    "nodes": 7,
+    "edges": 6,
     "lambda2_norm": 0.2928932188134522,
     "phi": 0.3333333333333333,
     "method": "exact",
     "h": 0.5,
-    "expected_moves": 4.0,
-    "stationary_win_rate": 0.25
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 5,
+    "win_prob": 0.5,
+    "stuck_prob": 0.5,
+    "expected_moves": 2.0
    },
    "pruned+condensed": {
-    "nodes": 5,
-    "edges": 4,
+    "nodes": 7,
+    "edges": 6,
     "lambda2_norm": 0.2928932188134522,
     "phi": 0.3333333333333333,
     "method": "exact",
     "h": 0.5,
-    "expected_moves": 4.0,
-    "stationary_win_rate": 0.25
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 5,
+    "win_prob": 0.5,
+    "stuck_prob": 0.5,
+    "expected_moves": 2.5
    }
   }
  },
@@ -216,7 +280,7 @@
   "state": 38,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.0,
+   "seconds": 0.5,
    "full": {
     "nodes": 40,
     "edges": 39,
@@ -224,38 +288,54 @@
     "phi": 0.02857142857142857,
     "method": "sweep",
     "h": 0.05555555555555555,
-    "expected_moves": 515.9999999999981,
-    "stationary_win_rate": 0.01282051282051282
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 9,
+    "win_prob": 0.125,
+    "stuck_prob": 0.875,
+    "expected_moves": 5.979166666666666
    },
    "pruned": {
-    "nodes": 31,
-    "edges": 30,
-    "lambda2_norm": 0.019306742016271562,
+    "nodes": 25,
+    "edges": 24,
+    "lambda2_norm": 0.02579873979521504,
     "phi": 0.047619047619047616,
     "method": "sweep",
     "h": 0.09090909090909091,
-    "expected_moves": 373.99999999999744,
-    "stationary_win_rate": 0.016666666666666666
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 9,
+    "win_prob": 0.125,
+    "stuck_prob": 0.875,
+    "expected_moves": 4.729166666666666
    },
    "condensed": {
-    "nodes": 9,
-    "edges": 8,
+    "nodes": 19,
+    "edges": 18,
     "lambda2_norm": 0.15067795328791686,
     "phi": 0.2,
     "method": "exact",
     "h": 0.3333333333333333,
-    "expected_moves": 30.99999999999999,
-    "stationary_win_rate": 0.0625
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 4,
+    "win_prob": 0.125,
+    "stuck_prob": 0.875,
+    "expected_moves": 2.8749999999999996
    },
    "pruned+condensed": {
-    "nodes": 9,
-    "edges": 8,
-    "lambda2_norm": 0.15067795328791686,
+    "nodes": 17,
+    "edges": 16,
+    "lambda2_norm": 0.21826404002942795,
     "phi": 0.2,
     "method": "exact",
     "h": 0.3333333333333333,
-    "expected_moves": 30.99999999999999,
-    "stationary_win_rate": 0.0625
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 4,
+    "win_prob": 0.125,
+    "stuck_prob": 0.875,
+    "expected_moves": 3.333333333333333
    }
   }
  },
@@ -268,7 +348,7 @@
   "state": 37,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.0,
+   "seconds": 0.7,
    "full": {
     "nodes": 39,
     "edges": 41,
@@ -276,38 +356,54 @@
     "phi": 0.058823529411764705,
     "method": "sweep",
     "h": 0.11764705882352941,
-    "expected_moves": 248.01449275362145,
-    "stationary_win_rate": 0.012195121951219513
+    "cut_forward": 2,
+    "cut_back": 0,
+    "can_win": 15,
+    "win_prob": 0.20833333333333331,
+    "stuck_prob": 0.7916666666666667,
+    "expected_moves": 6.395833333333333
    },
    "pruned": {
-    "nodes": 36,
-    "edges": 37,
-    "lambda2_norm": 0.024606029312446605,
-    "phi": 0.06666666666666667,
+    "nodes": 34,
+    "edges": 35,
+    "lambda2_norm": 0.029069371230106084,
+    "phi": 0.08571428571428572,
     "method": "sweep",
-    "h": 0.125,
-    "expected_moves": 221.54545454545345,
-    "stationary_win_rate": 0.013513513513513514
+    "h": 0.16666666666666666,
+    "cut_forward": 3,
+    "cut_back": 0,
+    "can_win": 15,
+    "win_prob": 0.20833333333333331,
+    "stuck_prob": 0.7916666666666667,
+    "expected_moves": 6.1875
    },
    "condensed": {
-    "nodes": 11,
-    "edges": 13,
-    "lambda2_norm": 0.19069211926816576,
+    "nodes": 16,
+    "edges": 16,
+    "lambda2_norm": 0.1531651442250784,
     "phi": 0.2,
     "method": "exact",
-    "h": 0.5,
-    "expected_moves": 44.9999999999999,
-    "stationary_win_rate": 0.038461538461538464
+    "h": 0.4,
+    "cut_forward": 2,
+    "cut_back": 0,
+    "can_win": 7,
+    "win_prob": 0.20833333333333331,
+    "stuck_prob": 0.7916666666666667,
+    "expected_moves": 3.25
    },
    "pruned+condensed": {
-    "nodes": 11,
-    "edges": 12,
-    "lambda2_norm": 0.17032769618107557,
+    "nodes": 18,
+    "edges": 18,
+    "lambda2_norm": 0.1531651442250784,
     "phi": 0.2,
     "method": "exact",
-    "h": 0.5,
-    "expected_moves": 40.99999999999995,
-    "stationary_win_rate": 0.041666666666666664
+    "h": 0.4,
+    "cut_forward": 2,
+    "cut_back": 0,
+    "can_win": 7,
+    "win_prob": 0.20833333333333331,
+    "stuck_prob": 0.7916666666666667,
+    "expected_moves": 3.5625
    }
   }
  },
@@ -320,7 +416,7 @@
   "state": 531,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.6,
+   "seconds": 9.9,
    "full": {
     "nodes": 546,
     "edges": 679,
@@ -328,38 +424,54 @@
     "phi": 0.014705882352941176,
     "method": "sweep",
     "h": 0.03571428571428571,
-    "expected_moves": 312.0589398163454,
-    "stationary_win_rate": 0.010309278350515464
+    "cut_forward": 4,
+    "cut_back": 4,
+    "can_win": 466,
+    "win_prob": 0.3167157323635726,
+    "stuck_prob": 0.6832842676364275,
+    "expected_moves": 22.287150101764475
    },
    "pruned": {
-    "nodes": 486,
-    "edges": 589,
-    "lambda2_norm": 0.002771597893513087,
-    "phi": 0.012797074954296161,
+    "nodes": 442,
+    "edges": 523,
+    "lambda2_norm": 0.0020768398814973946,
+    "phi": 0.008620689655172414,
     "method": "sweep",
-    "h": 0.03056768558951965,
-    "expected_moves": 275.7373251137138,
-    "stationary_win_rate": 0.011884550084889643
+    "h": 0.02,
+    "cut_forward": 2,
+    "cut_back": 2,
+    "can_win": 333,
+    "win_prob": 0.269918291793186,
+    "stuck_prob": 0.7300817082068141,
+    "expected_moves": 18.5892808951218
    },
    "condensed": {
-    "nodes": 275,
-    "edges": 408,
-    "lambda2_norm": 0.007728550794097797,
-    "phi": 0.023872679045092837,
+    "nodes": 307,
+    "edges": 425,
+    "lambda2_norm": 0.007986874493045224,
+    "phi": 0.02452316076294278,
     "method": "sweep",
     "h": 0.06923076923076923,
-    "expected_moves": 124.90357416399746,
-    "stationary_win_rate": 0.01715686274509804
+    "cut_forward": 5,
+    "cut_back": 4,
+    "can_win": 268,
+    "win_prob": 0.3167157323635726,
+    "stuck_prob": 0.6832842676364275,
+    "expected_moves": 15.538438654961771
    },
    "pruned+condensed": {
-    "nodes": 238,
-    "edges": 339,
-    "lambda2_norm": 0.008275821958753225,
-    "phi": 0.025089605734767026,
+    "nodes": 287,
+    "edges": 361,
+    "lambda2_norm": 0.006106207030115626,
+    "phi": 0.016260162601626018,
     "method": "sweep",
-    "h": 0.07142857142857142,
-    "expected_moves": 105.06707381749706,
-    "stationary_win_rate": 0.02064896755162242
+    "h": 0.043010752688172046,
+    "cut_forward": 2,
+    "cut_back": 2,
+    "can_win": 205,
+    "win_prob": 0.269918291793186,
+    "stuck_prob": 0.7300817082068141,
+    "expected_moves": 13.13733769336049
    }
   }
  },
@@ -372,46 +484,62 @@
   "state": 667,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.3,
+   "seconds": 5.5,
    "full": {
     "nodes": 669,
     "edges": 784,
-    "lambda2_norm": 0.007502157795771429,
+    "lambda2_norm": 0.007502157795771409,
     "phi": 0.03611111111111111,
     "method": "sweep",
     "h": 0.084375,
-    "expected_moves": 3222.873650698874,
-    "stationary_win_rate": 0.0006377551020408163
+    "cut_forward": 13,
+    "cut_back": 13,
+    "can_win": 111,
+    "win_prob": 0.030162240601787862,
+    "stuck_prob": 0.9698377593982122,
+    "expected_moves": 20.173513963513578
    },
    "pruned": {
-    "nodes": 110,
-    "edges": 125,
-    "lambda2_norm": 0.02481135699820557,
-    "phi": 0.04838709677419355,
+    "nodes": 63,
+    "edges": 70,
+    "lambda2_norm": 0.035296474884412905,
+    "phi": 0.05714285714285714,
     "method": "sweep",
-    "h": 0.1,
-    "expected_moves": 571.7459742143258,
-    "stationary_win_rate": 0.004
+    "h": 0.125,
+    "cut_forward": 4,
+    "cut_back": 0,
+    "can_win": 16,
+    "win_prob": 0.027777777777777776,
+    "stuck_prob": 0.9722222222222222,
+    "expected_moves": 6.625
    },
    "condensed": {
-    "nodes": 214,
-    "edges": 329,
-    "lambda2_norm": 0.03701039939512749,
-    "phi": 0.07818930041152264,
+    "nodes": 266,
+    "edges": 373,
+    "lambda2_norm": 0.0382448130891286,
+    "phi": 0.08070175438596491,
     "method": "sweep",
-    "h": 0.24050632911392406,
-    "expected_moves": 1195.5780393044138,
-    "stationary_win_rate": 0.001519756838905775
+    "h": 0.24242424242424243,
+    "cut_forward": 12,
+    "cut_back": 11,
+    "can_win": 37,
+    "win_prob": 0.030162240601787862,
+    "stuck_prob": 0.9698377593982122,
+    "expected_moves": 12.116845379668785
    },
    "pruned+condensed": {
-    "nodes": 46,
-    "edges": 59,
-    "lambda2_norm": 0.07721282975387177,
-    "phi": 0.10344827586206896,
+    "nodes": 54,
+    "edges": 60,
+    "lambda2_norm": 0.09458160115637819,
+    "phi": 0.11764705882352941,
     "method": "sweep",
-    "h": 0.29411764705882354,
-    "expected_moves": 269.4795699636223,
-    "stationary_win_rate": 0.00847457627118644
+    "h": 0.2857142857142857,
+    "cut_forward": 4,
+    "cut_back": 0,
+    "can_win": 13,
+    "win_prob": 0.027777777777777776,
+    "stuck_prob": 0.9722222222222222,
+    "expected_moves": 5.347222222222222
    }
   }
  },
@@ -424,46 +552,62 @@
   "state": 1419,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.6,
+   "seconds": 13.5,
    "full": {
     "nodes": 1440,
     "edges": 1778,
-    "lambda2_norm": 0.0021495481031609163,
+    "lambda2_norm": 0.0021495481031609145,
     "phi": 0.008517887563884156,
     "method": "sweep",
     "h": 0.02097902097902098,
-    "expected_moves": 545.5118618544103,
-    "stationary_win_rate": 0.00562429696287964
+    "cut_forward": 11,
+    "cut_back": 4,
+    "can_win": 418,
+    "win_prob": 0.029510126394252028,
+    "stuck_prob": 0.970489873605748,
+    "expected_moves": 14.166516723789575
    },
    "pruned": {
-    "nodes": 979,
-    "edges": 1181,
-    "lambda2_norm": 0.0019691975675390876,
-    "phi": 0.007792207792207792,
+    "nodes": 733,
+    "edges": 865,
+    "lambda2_norm": 0.0022255561941226035,
+    "phi": 0.009302325581395349,
     "method": "sweep",
-    "h": 0.018404907975460124,
-    "expected_moves": 380.52469241627426,
-    "stationary_win_rate": 0.00846740050804403
+    "h": 0.022099447513812154,
+    "cut_forward": 6,
+    "cut_back": 2,
+    "can_win": 400,
+    "win_prob": 0.02932528063601793,
+    "stuck_prob": 0.9706747193639821,
+    "expected_moves": 9.441569915306044
    },
    "condensed": {
-    "nodes": 671,
-    "edges": 1008,
-    "lambda2_norm": 0.006323159973516675,
-    "phi": 0.014112903225806451,
+    "nodes": 827,
+    "edges": 1115,
+    "lambda2_norm": 0.005677734587055961,
+    "phi": 0.012903225806451613,
     "method": "sweep",
-    "h": 0.04229607250755287,
-    "expected_moves": 264.189707780128,
-    "stationary_win_rate": 0.00992063492063492
+    "h": 0.0364741641337386,
+    "cut_forward": 10,
+    "cut_back": 2,
+    "can_win": 277,
+    "win_prob": 0.029510126394252028,
+    "stuck_prob": 0.970489873605748,
+    "expected_moves": 10.647813817737756
    },
    "pruned+condensed": {
-    "nodes": 464,
-    "edges": 660,
-    "lambda2_norm": 0.005351204896958769,
-    "phi": 0.014778325123152709,
+    "nodes": 517,
+    "edges": 632,
+    "lambda2_norm": 0.005460406880605011,
+    "phi": 0.015184381778741865,
     "method": "sweep",
-    "h": 0.041666666666666664,
-    "expected_moves": 175.2092237363108,
-    "stationary_win_rate": 0.015151515151515152
+    "h": 0.03977272727272727,
+    "cut_forward": 6,
+    "cut_back": 1,
+    "can_win": 268,
+    "win_prob": 0.02932528063601793,
+    "stuck_prob": 0.9706747193639821,
+    "expected_moves": 7.640025911840629
    }
   }
  },
@@ -476,7 +620,7 @@
   "state": 4,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.0,
+   "seconds": 0.1,
    "full": {
     "nodes": 6,
     "edges": 5,
@@ -484,8 +628,12 @@
     "phi": 0.2,
     "method": "exact",
     "h": 0.3333333333333333,
-    "expected_moves": 25.0,
-    "stationary_win_rate": 0.1
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 6,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 5.0
    },
    "pruned": {
     "nodes": 6,
@@ -494,8 +642,12 @@
     "phi": 0.2,
     "method": "exact",
     "h": 0.3333333333333333,
-    "expected_moves": 25.0,
-    "stationary_win_rate": 0.1
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 6,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 5.0
    },
    "condensed": {
     "nodes": 2,
@@ -504,8 +656,12 @@
     "phi": 1.0,
     "method": "exact",
     "h": 1.0,
-    "expected_moves": 1.0,
-    "stationary_win_rate": 0.5
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 2,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 1.0
    },
    "pruned+condensed": {
     "nodes": 2,
@@ -514,8 +670,12 @@
     "phi": 1.0,
     "method": "exact",
     "h": 1.0,
-    "expected_moves": 1.0,
-    "stationary_win_rate": 0.5
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 2,
+    "win_prob": 1.0,
+    "stuck_prob": 0.0,
+    "expected_moves": 1.0
    }
   }
  },
@@ -528,7 +688,7 @@
   "state": 202,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.4,
+   "seconds": 6.0,
    "full": {
     "nodes": 205,
     "edges": 337,
@@ -536,38 +696,54 @@
     "phi": 0.05421686746987952,
     "method": "sweep",
     "h": 0.1782178217821782,
-    "expected_moves": 613.9195602346288,
-    "stationary_win_rate": 0.002967359050445104
+    "cut_forward": 11,
+    "cut_back": 7,
+    "can_win": 193,
+    "win_prob": 0.0916356766006635,
+    "stuck_prob": 0.9083643233993365,
+    "expected_moves": 24.96785147550296
    },
    "pruned": {
-    "nodes": 204,
-    "edges": 335,
-    "lambda2_norm": 0.04521425418458632,
-    "phi": 0.057750759878419454,
+    "nodes": 184,
+    "edges": 285,
+    "lambda2_norm": 0.040098712657844614,
+    "phi": 0.0963855421686747,
     "method": "sweep",
-    "h": 0.1782178217821782,
-    "expected_moves": 610.3581173628746,
-    "stationary_win_rate": 0.0029850746268656717
+    "h": 0.2962962962962963,
+    "cut_forward": 10,
+    "cut_back": 6,
+    "can_win": 162,
+    "win_prob": 0.055292758492544704,
+    "stuck_prob": 0.9447072415074553,
+    "expected_moves": 13.368319843038341
    },
    "condensed": {
-    "nodes": 176,
-    "edges": 308,
-    "lambda2_norm": 0.05576840937960344,
-    "phi": 0.08196721311475409,
+    "nodes": 179,
+    "edges": 304,
+    "lambda2_norm": 0.0524515093162785,
+    "phi": 0.07450980392156863,
     "method": "sweep",
-    "h": 0.29069767441860467,
-    "expected_moves": 548.4520922353411,
-    "stationary_win_rate": 0.003246753246753247
+    "h": 0.24358974358974358,
+    "cut_forward": 10,
+    "cut_back": 9,
+    "can_win": 174,
+    "win_prob": 0.09163567660066355,
+    "stuck_prob": 0.9083643233993365,
+    "expected_moves": 23.516199325837476
    },
    "pruned+condensed": {
-    "nodes": 175,
-    "edges": 306,
-    "lambda2_norm": 0.05433552481715616,
-    "phi": 0.08250825082508251,
+    "nodes": 161,
+    "edges": 254,
+    "lambda2_norm": 0.05137282295380879,
+    "phi": 0.08403361344537816,
     "method": "sweep",
-    "h": 0.29069767441860467,
-    "expected_moves": 545.0098308069466,
-    "stationary_win_rate": 0.0032679738562091504
+    "h": 0.30434782608695654,
+    "cut_forward": 12,
+    "cut_back": 8,
+    "can_win": 144,
+    "win_prob": 0.05529275849254471,
+    "stuck_prob": 0.9447072415074553,
+    "expected_moves": 12.56771636605287
    }
   }
  },
@@ -580,7 +756,7 @@
   "state": 66,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.1,
+   "seconds": 3.9,
    "full": {
     "nodes": 71,
     "edges": 88,
@@ -588,8 +764,12 @@
     "phi": 0.037037037037037035,
     "method": "sweep",
     "h": 0.09090909090909091,
-    "expected_moves": 86.88062542588847,
-    "stationary_win_rate": 0.022727272727272728
+    "cut_forward": 3,
+    "cut_back": 0,
+    "can_win": 55,
+    "win_prob": 0.1593638429081467,
+    "stuck_prob": 0.8406361570918532,
+    "expected_moves": 7.185004868549171
    },
    "pruned": {
     "nodes": 71,
@@ -598,28 +778,40 @@
     "phi": 0.037037037037037035,
     "method": "sweep",
     "h": 0.09090909090909091,
-    "expected_moves": 86.88062542588847,
-    "stationary_win_rate": 0.022727272727272728
+    "cut_forward": 3,
+    "cut_back": 0,
+    "can_win": 55,
+    "win_prob": 0.1593638429081467,
+    "stuck_prob": 0.8406361570918532,
+    "expected_moves": 7.185004868549171
    },
    "condensed": {
-    "nodes": 42,
-    "edges": 59,
-    "lambda2_norm": 0.038817822007658764,
-    "phi": 0.05454545454545454,
+    "nodes": 50,
+    "edges": 62,
+    "lambda2_norm": 0.033170703805492224,
+    "phi": 0.058823529411764705,
     "method": "sweep",
     "h": 0.15,
-    "expected_moves": 53.832340924176506,
-    "stationary_win_rate": 0.03389830508474576
+    "cut_forward": 2,
+    "cut_back": 1,
+    "can_win": 40,
+    "win_prob": 0.1593638429081467,
+    "stuck_prob": 0.8406361570918532,
+    "expected_moves": 5.956101914962675
    },
    "pruned+condensed": {
-    "nodes": 42,
-    "edges": 59,
-    "lambda2_norm": 0.038817822007658764,
-    "phi": 0.05454545454545454,
+    "nodes": 50,
+    "edges": 62,
+    "lambda2_norm": 0.033170703805492224,
+    "phi": 0.058823529411764705,
     "method": "sweep",
     "h": 0.15,
-    "expected_moves": 53.832340924176506,
-    "stationary_win_rate": 0.03389830508474576
+    "cut_forward": 2,
+    "cut_back": 1,
+    "can_win": 40,
+    "win_prob": 0.1593638429081467,
+    "stuck_prob": 0.8406361570918532,
+    "expected_moves": 5.956101914962675
    }
   }
  },
@@ -632,7 +824,7 @@
   "state": 205,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.2,
+   "seconds": 3.4,
    "full": {
     "nodes": 212,
     "edges": 253,
@@ -640,38 +832,54 @@
     "phi": 0.027777777777777776,
     "method": "sweep",
     "h": 0.0625,
-    "expected_moves": 468.98756741897773,
-    "stationary_win_rate": 0.011857707509881422
+    "cut_forward": 6,
+    "cut_back": 0,
+    "can_win": 99,
+    "win_prob": 0.1028138528138528,
+    "stuck_prob": 0.8971861471861472,
+    "expected_moves": 20.91991341991342
    },
    "pruned": {
-    "nodes": 149,
-    "edges": 172,
-    "lambda2_norm": 0.008919222182180522,
-    "phi": 0.03508771929824561,
+    "nodes": 134,
+    "edges": 155,
+    "lambda2_norm": 0.008175607011881034,
+    "phi": 0.030927835051546393,
     "method": "sweep",
-    "h": 0.07692307692307693,
-    "expected_moves": 360.58637951215997,
-    "stationary_win_rate": 0.01744186046511628
+    "h": 0.07142857142857142,
+    "cut_forward": 3,
+    "cut_back": 0,
+    "can_win": 95,
+    "win_prob": 0.10064935064935066,
+    "stuck_prob": 0.8993506493506493,
+    "expected_moves": 12.99090909090909
    },
    "condensed": {
-    "nodes": 79,
-    "edges": 120,
-    "lambda2_norm": 0.03786776175776678,
-    "phi": 0.07407407407407407,
+    "nodes": 94,
+    "edges": 132,
+    "lambda2_norm": 0.034077522653731165,
+    "phi": 0.06329113924050633,
     "method": "sweep",
-    "h": 0.21052631578947367,
-    "expected_moves": 140.67299565002222,
-    "stationary_win_rate": 0.025
+    "h": 0.18518518518518517,
+    "cut_forward": 3,
+    "cut_back": 2,
+    "can_win": 45,
+    "win_prob": 0.10281385281385283,
+    "stuck_prob": 0.8971861471861472,
+    "expected_moves": 12.344155844155845
    },
    "pruned+condensed": {
-    "nodes": 57,
-    "edges": 80,
-    "lambda2_norm": 0.037375832265671725,
-    "phi": 0.07407407407407407,
+    "nodes": 71,
+    "edges": 90,
+    "lambda2_norm": 0.04036122300633859,
+    "phi": 0.08571428571428572,
     "method": "sweep",
-    "h": 0.18181818181818182,
-    "expected_moves": 107.06965779594252,
-    "stationary_win_rate": 0.0375
+    "h": 0.2,
+    "cut_forward": 3,
+    "cut_back": 0,
+    "can_win": 44,
+    "win_prob": 0.10064935064935063,
+    "stuck_prob": 0.8993506493506493,
+    "expected_moves": 8.061688311688311
    }
   }
  },
@@ -684,7 +892,7 @@
   "state": 29,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.0,
+   "seconds": 0.6,
    "full": {
     "nodes": 31,
     "edges": 30,
@@ -692,38 +900,54 @@
     "phi": 0.058823529411764705,
     "method": "sweep",
     "h": 0.1111111111111111,
-    "expected_moves": 308.9999999999988,
-    "stationary_win_rate": 0.016666666666666666
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 10,
+    "win_prob": 0.1111111111111111,
+    "stuck_prob": 0.8888888888888888,
+    "expected_moves": 7.194444444444445
    },
    "pruned": {
-    "nodes": 30,
-    "edges": 29,
-    "lambda2_norm": 0.022493173101371354,
+    "nodes": 27,
+    "edges": 26,
+    "lambda2_norm": 0.02395645292062171,
     "phi": 0.058823529411764705,
     "method": "sweep",
     "h": 0.1111111111111111,
-    "expected_moves": 296.9999999999988,
-    "stationary_win_rate": 0.017241379310344827
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 10,
+    "win_prob": 0.1111111111111111,
+    "stuck_prob": 0.8888888888888888,
+    "expected_moves": 7.111111111111111
    },
    "condensed": {
-    "nodes": 9,
-    "edges": 8,
+    "nodes": 19,
+    "edges": 18,
     "lambda2_norm": 0.21619085426420012,
     "phi": 0.2,
     "method": "exact",
     "h": 0.3333333333333333,
-    "expected_moves": 28.99999999999999,
-    "stationary_win_rate": 0.0625
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 4,
+    "win_prob": 0.1111111111111111,
+    "stuck_prob": 0.8888888888888888,
+    "expected_moves": 3.5
    },
    "pruned+condensed": {
-    "nodes": 9,
-    "edges": 8,
+    "nodes": 19,
+    "edges": 18,
     "lambda2_norm": 0.21619085426420012,
     "phi": 0.2,
     "method": "exact",
     "h": 0.3333333333333333,
-    "expected_moves": 28.99999999999999,
-    "stationary_win_rate": 0.0625
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 4,
+    "win_prob": 0.1111111111111111,
+    "stuck_prob": 0.8888888888888888,
+    "expected_moves": 3.7222222222222223
    }
   }
  },
@@ -736,7 +960,7 @@
   "state": 64,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.1,
+   "seconds": 1.5,
    "full": {
     "nodes": 66,
     "edges": 72,
@@ -744,38 +968,54 @@
     "phi": 0.014492753623188406,
     "method": "sweep",
     "h": 0.03125,
-    "expected_moves": 732.5460122699186,
-    "stationary_win_rate": 0.006944444444444444
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 24,
+    "win_prob": 0.019047619047619046,
+    "stuck_prob": 0.9809523809523809,
+    "expected_moves": 10.076190476190476
    },
    "pruned": {
-    "nodes": 40,
-    "edges": 43,
-    "lambda2_norm": 0.017513703991459153,
-    "phi": 0.05263157894736842,
+    "nodes": 33,
+    "edges": 34,
+    "lambda2_norm": 0.019145934784521215,
+    "phi": 0.058823529411764705,
     "method": "sweep",
-    "h": 0.1,
-    "expected_moves": 312.9754601226977,
-    "stationary_win_rate": 0.011627906976744186
+    "h": 0.1111111111111111,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 18,
+    "win_prob": 0.017857142857142856,
+    "stuck_prob": 0.9821428571428571,
+    "expected_moves": 6.383928571428571
    },
    "condensed": {
-    "nodes": 25,
-    "edges": 31,
-    "lambda2_norm": 0.017695026431792896,
+    "nodes": 35,
+    "edges": 40,
+    "lambda2_norm": 0.017766824384094142,
     "phi": 0.034482758620689655,
     "method": "sweep",
     "h": 0.08333333333333333,
-    "expected_moves": 198.21348314606513,
-    "stationary_win_rate": 0.016129032258064516
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 16,
+    "win_prob": 0.019047619047619046,
+    "stuck_prob": 0.9809523809523809,
+    "expected_moves": 5.507539682539683
    },
    "pruned+condensed": {
-    "nodes": 16,
+    "nodes": 19,
     "edges": 19,
-    "lambda2_norm": 0.10139066573894111,
-    "phi": 0.125,
+    "lambda2_norm": 0.08440641356748231,
+    "phi": 0.09090909090909091,
     "method": "exact",
-    "h": 0.3333333333333333,
-    "expected_moves": 85.49438202247171,
-    "stationary_win_rate": 0.02631578947368421
+    "h": 0.16666666666666666,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 10,
+    "win_prob": 0.017857142857142856,
+    "stuck_prob": 0.9821428571428571,
+    "expected_moves": 3.9107142857142856
    }
   }
  },
@@ -788,7 +1028,7 @@
   "state": 164,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.1,
+   "seconds": 3.7,
    "full": {
     "nodes": 168,
     "edges": 183,
@@ -796,38 +1036,54 @@
     "phi": 0.00546448087431694,
     "method": "sweep",
     "h": 0.011904761904761904,
-    "expected_moves": 485.8779295916447,
-    "stationary_win_rate": 0.00819672131147541
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 58,
+    "win_prob": 0.0280281007751938,
+    "stuck_prob": 0.9719718992248062,
+    "expected_moves": 10.847596119717096
    },
    "pruned": {
-    "nodes": 118,
-    "edges": 125,
-    "lambda2_norm": 0.0022537665547571863,
-    "phi": 0.012658227848101266,
+    "nodes": 85,
+    "edges": 88,
+    "lambda2_norm": 0.002536787313516407,
+    "phi": 0.011494252873563218,
     "method": "sweep",
-    "h": 0.025,
-    "expected_moves": 336.56698071206415,
-    "stationary_win_rate": 0.012
+    "h": 0.024390243902439025,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 40,
+    "win_prob": 0.027252906976744186,
+    "stuck_prob": 0.9727470930232558,
+    "expected_moves": 8.921148255813954
    },
    "condensed": {
-    "nodes": 58,
-    "edges": 73,
-    "lambda2_norm": 0.007030050861292829,
-    "phi": 0.0136986301369863,
+    "nodes": 86,
+    "edges": 96,
+    "lambda2_norm": 0.0074492606454289794,
+    "phi": 0.014925373134328358,
     "method": "sweep",
     "h": 0.034482758620689655,
-    "expected_moves": 136.5482764942148,
-    "stationary_win_rate": 0.02054794520547945
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 33,
+    "win_prob": 0.0280281007751938,
+    "stuck_prob": 0.9719718992248062,
+    "expected_moves": 5.951307852850786
    },
    "pruned+condensed": {
-    "nodes": 43,
-    "edges": 50,
-    "lambda2_norm": 0.013624774295169454,
-    "phi": 0.037037037037037035,
+    "nodes": 58,
+    "edges": 59,
+    "lambda2_norm": 0.015612403875859028,
+    "phi": 0.02857142857142857,
     "method": "sweep",
-    "h": 0.07142857142857142,
-    "expected_moves": 89.90891085599307,
-    "stationary_win_rate": 0.03
+    "h": 0.06666666666666667,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 23,
+    "win_prob": 0.027252906976744186,
+    "stuck_prob": 0.9727470930232558,
+    "expected_moves": 5.747335271317829
    }
   }
  },
@@ -840,7 +1096,7 @@
   "state": 202,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.2,
+   "seconds": 4.3,
    "full": {
     "nodes": 205,
     "edges": 227,
@@ -848,38 +1104,54 @@
     "phi": 0.0044444444444444444,
     "method": "sweep",
     "h": 0.00980392156862745,
-    "expected_moves": 1764.4778912190602,
-    "stationary_win_rate": 0.004405286343612335
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 66,
+    "win_prob": 0.0015771184175354179,
+    "stuck_prob": 0.9984228815824646,
+    "expected_moves": 11.070628512845218
    },
    "pruned": {
-    "nodes": 96,
-    "edges": 106,
-    "lambda2_norm": 0.010039990446660237,
-    "phi": 0.04225352112676056,
+    "nodes": 99,
+    "edges": 110,
+    "lambda2_norm": 0.012694776267315118,
+    "phi": 0.044444444444444446,
     "method": "sweep",
-    "h": 0.08333333333333333,
-    "expected_moves": 444.60159477978294,
-    "stationary_win_rate": 0.009433962264150943
+    "h": 0.0975609756097561,
+    "cut_forward": 3,
+    "cut_back": 1,
+    "can_win": 66,
+    "win_prob": 0.0015771184175354179,
+    "stuck_prob": 0.9984228815824646,
+    "expected_moves": 7.3244943419762985
    },
    "condensed": {
-    "nodes": 72,
-    "edges": 94,
-    "lambda2_norm": 0.005389829032859944,
-    "phi": 0.011494252873563218,
+    "nodes": 104,
+    "edges": 119,
+    "lambda2_norm": 0.005681317507536593,
+    "phi": 0.012658227848101266,
     "method": "sweep",
     "h": 0.030303030303030304,
-    "expected_moves": 404.4547071736175,
-    "stationary_win_rate": 0.010638297872340425
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 38,
+    "win_prob": 0.0015771184175354183,
+    "stuck_prob": 0.9984228815824646,
+    "expected_moves": 6.121653023893016
    },
    "pruned+condensed": {
-    "nodes": 37,
-    "edges": 47,
-    "lambda2_norm": 0.05798234004082898,
-    "phi": 0.13043478260869565,
+    "nodes": 59,
+    "edges": 67,
+    "lambda2_norm": 0.03869004478172164,
+    "phi": 0.07142857142857142,
     "method": "sweep",
-    "h": 0.2857142857142857,
-    "expected_moves": 116.8882028065135,
-    "stationary_win_rate": 0.02127659574468085
+    "h": 0.16666666666666666,
+    "cut_forward": 2,
+    "cut_back": 0,
+    "can_win": 38,
+    "win_prob": 0.0015771184175354183,
+    "stuck_prob": 0.9984228815824646,
+    "expected_moves": 4.734790163058006
    }
   }
  },
@@ -892,7 +1164,7 @@
   "state": 15,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.1,
+   "seconds": 0.4,
    "full": {
     "nodes": 17,
     "edges": 18,
@@ -900,8 +1172,12 @@
     "phi": 0.1111111111111111,
     "method": "exact",
     "h": 0.25,
-    "expected_moves": 129.51063829787202,
-    "stationary_win_rate": 0.027777777777777776
+    "cut_forward": 1,
+    "cut_back": 1,
+    "can_win": 16,
+    "win_prob": 0.3333333333333333,
+    "stuck_prob": 0.6666666666666667,
+    "expected_moves": 8.333333333333332
    },
    "pruned": {
     "nodes": 17,
@@ -910,28 +1186,40 @@
     "phi": 0.1111111111111111,
     "method": "exact",
     "h": 0.25,
-    "expected_moves": 129.51063829787202,
-    "stationary_win_rate": 0.027777777777777776
+    "cut_forward": 1,
+    "cut_back": 1,
+    "can_win": 16,
+    "win_prob": 0.3333333333333333,
+    "stuck_prob": 0.6666666666666667,
+    "expected_moves": 8.333333333333332
    },
    "condensed": {
     "nodes": 6,
-    "edges": 7,
-    "lambda2_norm": 0.4226497308103745,
-    "phi": 0.42857142857142855,
+    "edges": 6,
+    "lambda2_norm": 0.292893218813452,
+    "phi": 0.3333333333333333,
     "method": "exact",
-    "h": 1.0,
-    "expected_moves": 20.999999999999986,
-    "stationary_win_rate": 0.07142857142857142
+    "h": 0.5,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 6,
+    "win_prob": 0.3333333333333333,
+    "stuck_prob": 0.6666666666666667,
+    "expected_moves": 3.6666666666666665
    },
    "pruned+condensed": {
     "nodes": 6,
-    "edges": 7,
-    "lambda2_norm": 0.4226497308103745,
-    "phi": 0.42857142857142855,
+    "edges": 6,
+    "lambda2_norm": 0.292893218813452,
+    "phi": 0.3333333333333333,
     "method": "exact",
-    "h": 1.0,
-    "expected_moves": 20.999999999999986,
-    "stationary_win_rate": 0.07142857142857142
+    "h": 0.5,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 6,
+    "win_prob": 0.3333333333333333,
+    "stuck_prob": 0.6666666666666667,
+    "expected_moves": 3.6666666666666665
    }
   }
  },
@@ -944,7 +1232,7 @@
   "state": 157,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.1,
+   "seconds": 3.1,
    "full": {
     "nodes": 160,
     "edges": 159,
@@ -952,38 +1240,54 @@
     "phi": 0.0064516129032258064,
     "method": "sweep",
     "h": 0.01282051282051282,
-    "expected_moves": 1576.9999999999532,
-    "stationary_win_rate": 0.006289308176100629
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 29,
+    "win_prob": 0.03125,
+    "stuck_prob": 0.96875,
+    "expected_moves": 10.859375
    },
    "pruned": {
-    "nodes": 75,
-    "edges": 74,
-    "lambda2_norm": 0.003070940826754934,
-    "phi": 0.0136986301369863,
+    "nodes": 63,
+    "edges": 62,
+    "lambda2_norm": 0.0034014135189567593,
+    "phi": 0.01639344262295082,
     "method": "sweep",
-    "h": 0.02702702702702703,
-    "expected_moves": 619.9999999999908,
-    "stationary_win_rate": 0.013513513513513514
+    "h": 0.03225806451612903,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 29,
+    "win_prob": 0.03125,
+    "stuck_prob": 0.96875,
+    "expected_moves": 7.40625
    },
    "condensed": {
-    "nodes": 37,
-    "edges": 36,
+    "nodes": 71,
+    "edges": 70,
     "lambda2_norm": 0.01703284752434151,
     "phi": 0.02857142857142857,
     "method": "sweep",
     "h": 0.05555555555555555,
-    "expected_moves": 143.99999999999926,
-    "stationary_win_rate": 0.027777777777777776
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 13,
+    "win_prob": 0.03125,
+    "stuck_prob": 0.96875,
+    "expected_moves": 5.0625
    },
    "pruned+condensed": {
-    "nodes": 23,
-    "edges": 22,
+    "nodes": 43,
+    "edges": 42,
     "lambda2_norm": 0.021382771655668487,
     "phi": 0.047619047619047616,
     "method": "sweep",
     "h": 0.09090909090909091,
-    "expected_moves": 73.9999999999998,
-    "stationary_win_rate": 0.045454545454545456
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 13,
+    "win_prob": 0.03125,
+    "stuck_prob": 0.96875,
+    "expected_moves": 4.734375
    }
   }
  },
@@ -996,46 +1300,62 @@
   "state": 775,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.5,
+   "seconds": 6.1,
    "full": {
     "nodes": 778,
     "edges": 856,
-    "lambda2_norm": 0.0006571821292782718,
+    "lambda2_norm": 0.0006571821292782707,
     "phi": 0.003963011889035667,
     "method": "sweep",
     "h": 0.008771929824561403,
-    "expected_moves": 2484.9180227743,
-    "stationary_win_rate": 0.0011682242990654205
+    "cut_forward": 3,
+    "cut_back": 0,
+    "can_win": 441,
+    "win_prob": 0.006309628452654216,
+    "stuck_prob": 0.9936903715473457,
+    "expected_moves": 14.335144485570108
    },
    "pruned": {
-    "nodes": 278,
-    "edges": 293,
-    "lambda2_norm": 0.0015107756299010827,
-    "phi": 0.010309278350515464,
+    "nodes": 180,
+    "edges": 186,
+    "lambda2_norm": 0.001476835102708479,
+    "phi": 0.010752688172043012,
     "method": "sweep",
-    "h": 0.021739130434782608,
-    "expected_moves": 1225.7989720790067,
-    "stationary_win_rate": 0.0034129692832764505
+    "h": 0.02247191011235955,
+    "cut_forward": 2,
+    "cut_back": 0,
+    "can_win": 81,
+    "win_prob": 0.005497685185185185,
+    "stuck_prob": 0.9945023148148148,
+    "expected_moves": 8.201967592592592
    },
    "condensed": {
-    "nodes": 243,
-    "edges": 321,
-    "lambda2_norm": 0.004645957742416789,
-    "phi": 0.010452961672473868,
+    "nodes": 348,
+    "edges": 413,
+    "lambda2_norm": 0.004814689951332255,
+    "phi": 0.010752688172043012,
     "method": "sweep",
     "h": 0.027777777777777776,
-    "expected_moves": 694.536514115364,
-    "stationary_win_rate": 0.003115264797507788
+    "cut_forward": 3,
+    "cut_back": 0,
+    "can_win": 205,
+    "win_prob": 0.006309628452654217,
+    "stuck_prob": 0.9936903715473457,
+    "expected_moves": 7.113946014063572
    },
    "pruned+condensed": {
-    "nodes": 96,
-    "edges": 111,
-    "lambda2_norm": 0.008267298579510397,
-    "phi": 0.027522935779816515,
+    "nodes": 124,
+    "edges": 127,
+    "lambda2_norm": 0.00863379939812098,
+    "phi": 0.029411764705882353,
     "method": "sweep",
-    "h": 0.06382978723404255,
-    "expected_moves": 335.39934087529633,
-    "stationary_win_rate": 0.009009009009009009
+    "h": 0.06060606060606061,
+    "cut_forward": 2,
+    "cut_back": 0,
+    "can_win": 41,
+    "win_prob": 0.005497685185185185,
+    "stuck_prob": 0.9945023148148148,
+    "expected_moves": 5.084201388888888
    }
   }
  },
@@ -1048,46 +1368,62 @@
   "state": 1020,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.5,
+   "seconds": 7.0,
    "full": {
     "nodes": 1025,
     "edges": 1053,
-    "lambda2_norm": 0.00022589891249837806,
+    "lambda2_norm": 0.00022589891249837827,
     "phi": 0.0010384215991692627,
     "method": "sweep",
     "h": 0.002127659574468085,
-    "expected_moves": 5338.422773999115,
-    "stationary_win_rate": 0.001899335232668566
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 356,
+    "win_prob": 0.015086526912517818,
+    "stuck_prob": 0.9849134730874822,
+    "expected_moves": 13.64108472664018
    },
    "pruned": {
-    "nodes": 229,
-    "edges": 230,
-    "lambda2_norm": 0.000565179320644285,
-    "phi": 0.004405286343612335,
+    "nodes": 175,
+    "edges": 177,
+    "lambda2_norm": 0.0007300610667697367,
+    "phi": 0.005714285714285714,
     "method": "sweep",
-    "h": 0.008771929824561403,
-    "expected_moves": 1169.1530214503607,
-    "stationary_win_rate": 0.008695652173913044
+    "h": 0.011764705882352941,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 85,
+    "win_prob": 0.011979166666666666,
+    "stuck_prob": 0.9880208333333333,
+    "expected_moves": 8.581640624999999
    },
    "condensed": {
-    "nodes": 288,
-    "edges": 316,
-    "lambda2_norm": 0.0015380974225590541,
+    "nodes": 522,
+    "edges": 548,
+    "lambda2_norm": 0.0015474761021032567,
     "phi": 0.0035087719298245615,
     "method": "sweep",
     "h": 0.007633587786259542,
-    "expected_moves": 678.7601540780632,
-    "stationary_win_rate": 0.006329113924050633
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 110,
+    "win_prob": 0.015086526912517818,
+    "stuck_prob": 0.9849134730874822,
+    "expected_moves": 7.273634761397233
    },
    "pruned+condensed": {
-    "nodes": 74,
-    "edges": 75,
-    "lambda2_norm": 0.0044714302946380355,
-    "phi": 0.014084507042253521,
+    "nodes": 107,
+    "edges": 109,
+    "lambda2_norm": 0.005239244371749561,
+    "phi": 0.01694915254237288,
     "method": "sweep",
-    "h": 0.027777777777777776,
-    "expected_moves": 185.03764404609376,
-    "stationary_win_rate": 0.02666666666666667
+    "h": 0.03571428571428571,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 35,
+    "win_prob": 0.011979166666666666,
+    "stuck_prob": 0.9880208333333333,
+    "expected_moves": 5.299348958333333
    }
   }
  },
@@ -1100,46 +1436,62 @@
   "state": 429,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.2,
+   "seconds": 6.2,
    "full": {
     "nodes": 434,
     "edges": 453,
-    "lambda2_norm": 0.0005910050718087906,
+    "lambda2_norm": 0.000591005071808788,
     "phi": 0.0022172949002217295,
     "method": "sweep",
     "h": 0.004651162790697674,
-    "expected_moves": 1717.8611556914295,
-    "stationary_win_rate": 0.004415011037527594
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 128,
+    "win_prob": 0.059388528138528136,
+    "stuck_prob": 0.9406114718614719,
+    "expected_moves": 12.788915945165943
    },
    "pruned": {
-    "nodes": 200,
-    "edges": 203,
-    "lambda2_norm": 0.0011990560224015166,
-    "phi": 0.0055248618784530384,
+    "nodes": 179,
+    "edges": 183,
+    "lambda2_norm": 0.0010908590655295458,
+    "phi": 0.005917159763313609,
     "method": "sweep",
-    "h": 0.011111111111111112,
-    "expected_moves": 743.2534921162129,
-    "stationary_win_rate": 0.009852216748768473
+    "h": 0.012195121951219513,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 92,
+    "win_prob": 0.047222222222222214,
+    "stuck_prob": 0.9527777777777778,
+    "expected_moves": 9.398263888888888
    },
    "condensed": {
-    "nodes": 98,
-    "edges": 117,
-    "lambda2_norm": 0.004575567083146246,
-    "phi": 0.009009009009009009,
+    "nodes": 161,
+    "edges": 175,
+    "lambda2_norm": 0.004782254816445869,
+    "phi": 0.009345794392523364,
     "method": "sweep",
     "h": 0.02127659574468085,
-    "expected_moves": 202.0221744541666,
-    "stationary_win_rate": 0.017094017094017096
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 40,
+    "win_prob": 0.059388528138528136,
+    "stuck_prob": 0.9406114718614719,
+    "expected_moves": 6.333953373015872
    },
    "pruned+condensed": {
-    "nodes": 62,
-    "edges": 65,
-    "lambda2_norm": 0.008054563106117447,
-    "phi": 0.01694915254237288,
+    "nodes": 100,
+    "edges": 103,
+    "lambda2_norm": 0.008113268754268843,
+    "phi": 0.017543859649122806,
     "method": "sweep",
-    "h": 0.034482758620689655,
-    "expected_moves": 107.89685534591183,
-    "stationary_win_rate": 0.03076923076923077
+    "h": 0.038461538461538464,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 35,
+    "win_prob": 0.04722222222222222,
+    "stuck_prob": 0.9527777777777777,
+    "expected_moves": 5.904513888888889
    }
   }
  },
@@ -1152,46 +1504,62 @@
   "state": 433,
   "missing_states": [],
   "analysis": {
-   "seconds": 0.2,
+   "seconds": 4.1,
    "full": {
     "nodes": 436,
     "edges": 452,
-    "lambda2_norm": 0.0005889948149480049,
+    "lambda2_norm": 0.000588994814948006,
     "phi": 0.002320185614849188,
     "method": "sweep",
     "h": 0.004830917874396135,
-    "expected_moves": 2584.178285049925,
-    "stationary_win_rate": 0.0022123893805309734
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 118,
+    "win_prob": 0.03508297258297258,
+    "stuck_prob": 0.9649170274170275,
+    "expected_moves": 13.075374278499279
    },
    "pruned": {
-    "nodes": 178,
-    "edges": 180,
-    "lambda2_norm": 0.0014271451532786167,
-    "phi": 0.0064516129032258064,
+    "nodes": 163,
+    "edges": 166,
+    "lambda2_norm": 0.0011792747979453059,
+    "phi": 0.006211180124223602,
     "method": "sweep",
-    "h": 0.012987012987012988,
-    "expected_moves": 1129.0302608695451,
-    "stationary_win_rate": 0.005555555555555556
+    "h": 0.01282051282051282,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 79,
+    "win_prob": 0.022916666666666665,
+    "stuck_prob": 0.9770833333333333,
+    "expected_moves": 9.299305555555556
    },
    "condensed": {
-    "nodes": 92,
-    "edges": 108,
+    "nodes": 159,
+    "edges": 175,
     "lambda2_norm": 0.004797113574714415,
     "phi": 0.009900990099009901,
     "method": "sweep",
     "h": 0.023809523809523808,
-    "expected_moves": 319.4785696791536,
-    "stationary_win_rate": 0.009259259259259259
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 35,
+    "win_prob": 0.03508297258297258,
+    "stuck_prob": 0.9649170274170275,
+    "expected_moves": 6.2626149891774885
    },
    "pruned+condensed": {
-    "nodes": 55,
-    "edges": 57,
-    "lambda2_norm": 0.009325941715501551,
+    "nodes": 93,
+    "edges": 96,
+    "lambda2_norm": 0.009078182690659891,
     "phi": 0.0196078431372549,
     "method": "sweep",
-    "h": 0.04,
-    "expected_moves": 176.32835820895497,
-    "stationary_win_rate": 0.017543859649122806
+    "h": 0.043478260869565216,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 29,
+    "win_prob": 0.02291666666666667,
+    "stuck_prob": 0.9770833333333333,
+    "expected_moves": 5.909722222222221
    }
   }
  },
@@ -1204,7 +1572,7 @@
   "state": 6626,
   "missing_states": [],
   "analysis": {
-   "seconds": 1.1,
+   "seconds": 20.9,
    "full": {
     "nodes": 6629,
     "edges": 7343,
@@ -1212,38 +1580,54 @@
     "phi": 0.0001591596371160274,
     "method": "sweep",
     "h": 0.0003589375448671931,
-    "expected_moves": 17103.421805396934,
-    "stationary_win_rate": 0.00013618412093149938
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 4675,
+    "win_prob": 0.00026766490232077266,
+    "stuck_prob": 0.9997323350976792,
+    "expected_moves": 15.9448395022253
    },
    "pruned": {
-    "nodes": 1830,
-    "edges": 1943,
-    "lambda2_norm": 9.557748734204292e-05,
-    "phi": 0.0010649627263045794,
+    "nodes": 2777,
+    "edges": 3039,
+    "lambda2_norm": 6.025081835424762e-05,
+    "phi": 0.0005711022272986865,
     "method": "sweep",
-    "h": 0.0023094688221709007,
-    "expected_moves": 7240.9053891393,
-    "stationary_win_rate": 0.000514668039114771
+    "h": 0.0012004801920768306,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 1767,
+    "win_prob": 0.00021778501420313136,
+    "stuck_prob": 0.9997822149857969,
+    "expected_moves": 13.475010141236776
    },
    "condensed": {
-    "nodes": 1816,
-    "edges": 2530,
-    "lambda2_norm": 0.00019887787012689835,
-    "phi": 0.0004253509145044662,
+    "nodes": 2659,
+    "edges": 3304,
+    "lambda2_norm": 0.0002047048114434749,
+    "phi": 0.0004415011037527594,
     "method": "sweep",
     "h": 0.0012195121951219512,
-    "expected_moves": 4847.772109056515,
-    "stationary_win_rate": 0.0003952569169960474
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 1606,
+    "win_prob": 0.0002676649023207727,
+    "stuck_prob": 0.9997323350976792,
+    "expected_moves": 7.768398549326696
    },
    "pruned+condensed": {
-    "nodes": 561,
-    "edges": 670,
-    "lambda2_norm": 0.000765831317857803,
-    "phi": 0.0027397260273972603,
+    "nodes": 1464,
+    "edges": 1695,
+    "lambda2_norm": 0.0005205947662443977,
+    "phi": 0.0016863406408094434,
     "method": "sweep",
-    "h": 0.006756756756756757,
-    "expected_moves": 1733.372814291202,
-    "stationary_win_rate": 0.0014925373134328358
+    "h": 0.0038910505836575876,
+    "cut_forward": 1,
+    "cut_back": 0,
+    "can_win": 699,
+    "win_prob": 0.00021778501420313136,
+    "stuck_prob": 0.9997822149857969,
+    "expected_moves": 6.941128238699262
    }
   }
  }

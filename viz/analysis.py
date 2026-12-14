@@ -1,84 +1,119 @@
-"""Spectral / random-walk analysis of a level's state graph, in four views.
+"""Analysis of a level's *directed* state graph (arc a -> b = a legal move), in four views.
 
-A graph is (n, r, c): nodes 0..n-1, each undirected edge r[k] -- c[k] listed once.
+A graph is (n, r, c): nodes 0..n-1 and arcs r[k] -> c[k]. Win states have no moves;
+other states with no moves are *stuck* (the game is lost there).
 A view applies two optional, combinable reductions to the level graph:
 
-* pruned    -- keep states on near-shortest start->win paths (at most `slack` moves
-               longer than the shortest) plus a `halo`-move neighbourhood of them.
-* condensed -- one pass down to the junctions (states with >= 3 neighbours, plus
-               start and wins): the unbranched segments between junctions become
-               single edges, and dead ends and loops fold into their junction; each
-               segment state is absorbed by its nearest junction (see condense).
+* pruned    -- keep states on near-shortest start->win move sequences (at most `slack`
+               moves longer than the shortest) plus a `halo`-step neighbourhood of them
+               (either direction). Moves that leave the view count as "stuck".
+* condensed -- one pass down to the junctions (>= 3 neighbours either way), leaves (<= 1),
+               start, wins and states with moves leaving the view; see condense. Exact for the
+               win / stuck probabilities, since every condensed path is forced. Its dead
+               ends (one neighbour, not start / win) are left out of the Cheeger cut.
 
 and analyses the result:
 
-* cheeger      -- conductance phi = cut / min(vol S, vol S') and edge expansion
-                  h = cut / min(|S|, |S'|): exact by brute force for n <= 20, else a
-                  Fiedler-vector sweep cut (an upper bound).
-* random_walk  -- uniform random walk, win states absorbing: expected moves to a
-                  win, chance of reaching each win first, stationary win rate.
+* cheeger      -- on the graph with directions ignored: conductance phi and edge
+                  expansion h, exact for n <= 20, else a Fiedler sweep (upper bound).
+                  Also counts which way the cut's moves point, seen from the start's side.
+                  Recursive: level d re-cuts every component left after removing the cuts
+                  of levels < d (cheeger_levels); each cut move is tagged with its level.
+* random_walk  -- a player picking uniformly among legal moves: chance of reaching each
+                  win, of getting stuck, and expected moves until the game ends.
 
 Run `python viz/analysis.py` for the self-test.
 """
+from collections import Counter
+
 import numpy as np
 import scipy.linalg
 import scipy.sparse as sp
 import scipy.sparse.linalg as sla
-from scipy.sparse.csgraph import shortest_path
+from scipy.sparse.csgraph import breadth_first_order, connected_components, shortest_path
 
 EXACT_MAX_N = 20
+RECURSE_DEPTH = 6     # recursive Cheeger cuts computed per view (level 1 = the plain cut)
 VIEWS = {"full": (False, False), "pruned": (True, False),
          "condensed": (False, True), "pruned+condensed": (True, True)}
 
 
+def arc_matrix(n, r, c, w=None):
+    """Weighted directed adjacency (duplicate arcs add up)."""
+    return sp.csr_matrix((np.ones(len(r)) if w is None else w, (r, c)), shape=(n, n))
+
+
 def adjacency(n, r, c):
-    A = sp.coo_matrix((np.ones(len(r)), (r, c)), shape=(n, n))
-    return (A + A.T).tocsr()
+    """Undirected 0/1 adjacency."""
+    A = arc_matrix(n, r, c) + arc_matrix(n, c, r)
+    A.data[:] = 1
+    return A
 
 
 # --------------------------------------------------------------------------- reductions
-def pruned_mask(A, start, wins, slack, halo):
-    d = shortest_path(A, unweighted=True, directed=False, indices=[start, *wins])
-    mask = (d[0] + d[1:] <= d[0, wins][:, None] + slack).any(0)
+def pruned_mask(n, r, c, start, wins, slack, halo):
+    M = arc_matrix(n, r, c)
+    ds = shortest_path(M, unweighted=True, indices=start)            # moves from start
+    dw = shortest_path(M.T.tocsr(), unweighted=True, indices=wins)   # moves to each win
+    mask = (ds + dw <= ds[wins][:, None] + slack).any(0)
+    A = adjacency(n, r, c)
     for _ in range(halo):
         mask |= A @ mask.astype(float) > 0
     return mask
 
 
-def condense(nodes, edges, protected):
-    """Condense to junctions in one pass; returns (nodes, edges, groups = [[junction, *absorbed], ...]).
+def condense(nodes, arcs, protected, stuck_out=None):
+    """Condense to junctions in one pass.
 
-    Junctions are states with >= 3 neighbours, plus the protected start / win states.
-    Every other state lies on a segment: a path of non-junction states leaving a junction.
-    Walking out of each junction along each of its edges, a segment either
-      * dead-ends           -> all its states join that junction,
-      * returns to it       -> (a loop) all its states join that junction,
-      * reaches junction b  -> becomes the edge a -- b; each state joins the nearer end
-                               (a tie goes to the lower-numbered junction).
+    Returns (nodes, arcs, groups, stuck_out): arcs is a Counter {(a, b): number of
+    distinct forced paths a -> b}; groups = [[junction, *absorbed], ...]; stuck_out[a]
+    counts a's moves that are forced into a stuck state (or out of the view).
+
+    Kept states: junctions (>= 3 neighbours, either direction), leaves (<= 1 neighbour),
+    protected (start / wins), or with moves leaving the view. Every other state has
+    exactly 2 neighbours, so the paths between kept states are unbranched:
+      * membership -- each other state joins its nearest kept state along its segment
+        (ties to the lower-numbered one); a loop joins its junction.
+      * moves      -- from each junction a, each move is followed forward (it is forced)
+        until a junction b (arc a -> b; dropped if b == a, a loop changes no outcome)
+        or a state with no moves (counted in stuck_out[a]).
     """
-    nb = {v: [] for v in nodes}
-    for a, b in edges:
-        nb[a].append(b)
-        nb[b].append(a)
-    junctions = {v for v in nodes if len(nb[v]) >= 3 or v in protected}
-    owner, out_edges = {j: j for j in junctions}, set()
-    for a in junctions:
+    stuck_out = Counter(stuck_out or {})
+    succ, nb = {v: [] for v in nodes}, {v: set() for v in nodes}
+    for a, b in arcs:
+        succ[a].append(b)
+        nb[a].add(b)
+        nb[b].add(a)
+    junctions = {v for v in nodes if len(nb[v]) != 2 or v in protected or stuck_out[v]}
+
+    owner = {j: j for j in junctions}
+    for a in junctions:                                 # membership, along each segment
         for prev, cur in [(a, u) for u in nb[a]]:
             seg = []
             while cur is not None and cur not in junctions:
                 seg.append(cur)
                 prev, cur = cur, next((u for u in nb[cur] if u != prev), None)
             b = a if cur is None else cur
-            if b != a:
-                out_edges.add((min(a, b), max(a, b)))
-            for k, v in enumerate(seg):          # v is k+1 moves from a, len(seg)-k from b
+            for k, v in enumerate(seg):                 # v is k+1 steps from a, len(seg)-k from b
                 da, db = k + 1, len(seg) - k
                 if da < db or da == db and a < b or b == a:
                     owner[v] = a
+
+    out_arcs, out_stuck = Counter(), Counter({j: stuck_out[j] for j in junctions if stuck_out[j]})
+    for a in junctions:                                 # moves, followed forward
+        for cur in succ[a]:
+            while cur not in junctions and succ[cur]:   # a non-junction entered by a move has <= 1 move
+                cur = succ[cur][0]
+            if cur in junctions:
+                if cur != a:
+                    out_arcs[a, cur] += 1
+            else:
+                out_stuck[a] += 1
+
     groups = {}
     for v, j in sorted(owner.items()):
         groups.setdefault(j, [j]).extend([v] if v != j else [])
-    return sorted(junctions), sorted(out_edges), [g for g in groups.values() if len(g) > 1]
+    return sorted(junctions), out_arcs, [g for g in groups.values() if len(g) > 1], out_stuck
 
 
 # --------------------------------------------------------------------------- Cheeger
@@ -131,10 +166,11 @@ def _exact(n, r, c, deg):
 
 
 def cheeger(n, r, c):
+    """Cheeger cut of the undirected graph with edges r[k] -- c[k] (each listed once)."""
     r, c = np.asarray(r, int), np.asarray(c, int)
     if n < 2:
         return {"method": None, "lambda2_norm": None, "phi": None, "phi_bounds": [None, None],
-                "h": None, "cut_size": 0, "smaller_side": 0, "side": [None] * n, "cut_edges": []}
+                "h": None, "cut_size": 0, "smaller_side": 0, "side": [None] * n}
     A = adjacency(n, r, c)
     deg = np.asarray(A.sum(1)).ravel()
     L = (sp.diags(deg) - A).tocsr()
@@ -146,53 +182,138 @@ def cheeger(n, r, c):
         phi, side = _sweep(np.argsort(f_norm), A, deg, lambda cut, s, v: cut / v)
         h, _ = _sweep(np.argsort(_fiedler(L)[1]), A, deg, lambda cut, s, v: cut / s)
         method = "sweep"
-    cut = side[r] != side[c]
     return {"method": method, "lambda2_norm": lam_norm, "phi": phi,
             "phi_bounds": [lam_norm / 2, float(np.sqrt(2 * lam_norm))], "h": h,
-            "cut_size": int(cut.sum()), "smaller_side": int(min(side.sum(), n - side.sum())),
-            "side": side.tolist(), "cut_edges": np.stack([r[cut], c[cut]], 1).tolist()}
+            "cut_size": int((side[r] != side[c]).sum()), "smaller_side": int(min(side.sum(), n - side.sum())),
+            "side": side.tolist()}
+
+
+def cheeger_levels(n, r, c, depth=RECURSE_DEPTH):
+    """Recursive Cheeger cuts of the undirected graph r[k] -- c[k] (each edge listed once).
+
+    Level 1 is cheeger() on the whole graph. Level d >= 2: remove every edge cut at levels
+    < d, then run cheeger() on each connected component left (>= 2 states).
+    Returns (level-1 result, level per edge (0 = never cut), per-level stats)."""
+    r, c = np.asarray(r, int), np.asarray(c, int)
+    first, level, stats = cheeger(n, r, c), np.zeros(len(r), int), []
+    if n < 2:
+        return first, level, stats
+    side = np.asarray(first["side"])
+    level[side[r] != side[c]] = 1
+    phis = [first["phi"]]
+    for d in range(1, depth + 1):
+        if d > 1:                                    # cut every component left by levels < d
+            phis = []
+            for comp in range(ncomp):
+                nodes = np.flatnonzero(lab == comp)
+                if len(nodes) < 2:
+                    continue
+                e = np.flatnonzero((level == 0) & (lab[r] == comp))
+                loc = np.full(n, -1)
+                loc[nodes] = np.arange(len(nodes))
+                ch = cheeger(len(nodes), loc[r[e]], loc[c[e]])
+                sd = np.asarray(ch["side"])
+                level[e[sd[loc[r[e]]] != sd[loc[c[e]]]]] = d
+                phis.append(ch["phi"])
+            if not phis:
+                break
+        kept = level == 0
+        ncomp, lab = connected_components(sp.csr_matrix((np.ones(kept.sum()), (r[kept], c[kept])), shape=(n, n)),
+                                          directed=False)
+        stats.append({"level": d, "parts_cut": len(phis), "cut_size": int((level == d).sum()),
+                      "parts": int(ncomp), "phi_min": min(phis), "phi_max": max(phis)})
+    return first, level, stats
 
 
 # --------------------------------------------------------------------------- random walk
-def random_walk(n, r, c, start, wins):
-    A = adjacency(n, r, c)
-    deg = np.asarray(A.sum(1)).ravel()
-    P = sp.diags(1 / deg) @ A
-    T = np.setdiff1d(np.arange(n), wins)                 # transient states
-    hit, absorb = np.zeros(n), np.zeros((n, len(wins)))
+def reaches(M, targets):
+    """Mask of nodes with a directed path in M to any target: BFS on the reversed graph
+    from a virtual node n joined to every target."""
+    n = M.shape[0]
+    R = sp.bmat([[M.T, None], [sp.csr_matrix(targets.astype(float)[None, :]), None]], format="csr")
+    R.resize(n + 1, n + 1)
+    mask = np.zeros(n + 1, bool)
+    mask[breadth_first_order(R, n, return_predecessors=False)] = True
+    return mask[:n]
+
+
+def random_walk(n, r, c, w, start, wins, stuck_out):
+    """Uniform choice among legal moves (arc weights = multiplicities). Absorbed at a win,
+    a state with no moves, or a stuck_out exit. A closed loop with no way out counts as
+    stuck too: entering it ends the count of moves.
+
+    Returns per-node hit (expected moves until absorbed; inf if it can loop forever)
+    and absorb[:, k] (chance of ending at win k), plus the start's summary."""
+    W = arc_matrix(n, r, c, w)
+    out = np.asarray(W.sum(1)).ravel() + stuck_out
+    ends = out == 0
+    ends[wins] = True
+    live = reaches(W, ends | (stuck_out > 0))      # the rest can loop forever: never absorbed
+    T = np.flatnonzero(live & ~ends)
+    hit, absorb = np.full(n, np.inf), np.zeros((n, len(wins)))
+    hit[ends] = 0
     absorb[wins, np.arange(len(wins))] = 1
     if len(T):
+        P = sp.diags(1 / np.where(out > 0, out, 1)) @ W
         lu = sla.splu((sp.identity(len(T)) - P[T][:, T]).tocsc())
         hit[T] = lu.solve(np.ones(len(T)))
         absorb[T] = lu.solve(P[T][:, wins].toarray())
-    return {"expected_moves": float(hit[start]), "first_win_prob": absorb[start].tolist(),
-            "stationary_win_rate": float(deg[wins].sum() / deg.sum()), "hit": hit, "absorb": absorb}
+    won = absorb[start].sum()
+    return {"expected_moves": float(hit[start]) if np.isfinite(hit[start]) else None,
+            "win_prob": float(won), "stuck_prob": float(1 - won),
+            "first_win_prob": absorb[start].tolist(), "hit": hit, "absorb": absorb}
 
 
 # --------------------------------------------------------------------------- views
-def view(n, r, c, types, name="full", slack=2, halo=3):
+def view(n, r, c, types, name="full", slack=2, halo=3, depth=RECURSE_DEPTH):
     """One view of the level graph, all node ids in full-graph indices.
 
-    Per-node arrays (side, hit, absorb) are aligned with `nodes`."""
+    Per-node arrays (side, hit, absorb) are aligned with `nodes`. rcut lists the moves
+    [a, b, level] cut by the recursive Cheeger cuts, levels 1..depth (cut = level 1)."""
     pruned, condensed = VIEWS[name]
     r, c = np.asarray(r, int), np.asarray(c, int)
     start, wins = types.index("start"), [i for i, t in enumerate(types) if t == "win"]
-    keep = pruned_mask(adjacency(n, r, c), start, wins, slack, halo) if pruned else np.ones(n, bool)
+    keep = pruned_mask(n, r, c, start, wins, slack, halo) if pruned else np.ones(n, bool)
     ok = keep[r] & keep[c]
-    nodes, edges, groups = np.flatnonzero(keep).tolist(), list(zip(r[ok].tolist(), c[ok].tolist())), []
+    nodes, groups = np.flatnonzero(keep).tolist(), []
+    arcs = Counter(zip(r[ok].tolist(), c[ok].tolist()))
+    stuck = Counter(r[keep[r] & ~keep[c]].tolist())               # moves leaving the view
     if condensed:
-        nodes, edges, groups = condense(nodes, edges, {start, *wins})
+        nodes, arcs, groups, stuck = condense(nodes, arcs, {start, *wins}, stuck)
     ix = {v: k for k, v in enumerate(nodes)}
-    vr, vc = [ix[a] for a, _ in edges], [ix[b] for _, b in edges]
-    ch = cheeger(len(nodes), vr, vc)
-    rw = random_walk(len(nodes), vr, vc, ix[start], [ix[w] for w in wins])
-    stats = {k: v for k, v in ch.items() if k not in ("side", "cut_edges")}
-    stats.update(nodes=len(nodes), edges=len(edges),
+    ar = [ix[a] for a, _ in arcs]
+    ac = [ix[b] for _, b in arcs]
+    edges = sorted({tuple(sorted(e)) for e in zip(ar, ac)})       # undirected, for Cheeger
+    deg = np.bincount(np.ravel(edges or np.zeros((0, 2), int)), minlength=len(nodes))
+    dead = [bool(condensed and deg[k] <= 1 and v not in (start, *wins)) for k, v in enumerate(nodes)]
+    keep = [(a, b) for a, b in edges if not (dead[a] or dead[b])]  # Cheeger ignores dead ends
+    core = sorted({k for e in keep for k in e})                   # (and states left with no edge)
+    cx = {k: i for i, k in enumerate(core)}
+    ce = [(cx[a], cx[b]) for a, b in keep]
+    ch, elevel, levels = cheeger_levels(len(core), [a for a, _ in ce], [b for _, b in ce], depth)
+    lvl_of = {(core[a], core[b]): int(l) for (a, b), l in zip(ce, elevel)}   # view indices, a < b
+    rw = random_walk(len(nodes), ar, ac, list(arcs.values()), ix[start], [ix[w] for w in wins],
+                     np.array([stuck[v] for v in nodes], float))
+    side = [None] * len(nodes)
+    for k, sd in zip(core, ch["side"]):
+        side[k] = sd
+    s0 = side[ix[start]]
+    cut = [(a, b) for a, b in arcs if None not in (side[ix[a]], side[ix[b]]) and side[ix[a]] != side[ix[b]]]
+    rcut = [[a, b, lvl] for a, b in arcs
+            if (lvl := lvl_of.get(tuple(sorted((ix[a], ix[b]))), 0))]
+    stats = {k: v for k, v in ch.items() if k != "side"}
+    stats["levels"] = levels
+    stats.update(nodes=len(nodes), edges=len(arcs), dead_ends=sum(dead),
+                 cut_forward=sum(side[ix[a]] == s0 for a, _ in cut),   # from the start's side
+                 cut_back=sum(side[ix[a]] != s0 for a, _ in cut),
+                 can_win=int((rw["absorb"].sum(1) > 0).sum()),
                  **{k: v for k, v in rw.items() if k not in ("hit", "absorb")})
     return {"view": name, "slack": slack, "halo": halo, "nodes": nodes,
-            "edges": [list(e) for e in edges], "groups": groups, "stats": stats,
-            "cut": [[nodes[a], nodes[b]] for a, b in ch["cut_edges"]], "side": ch["side"],
-            "hit": np.round(rw["hit"], 2).tolist(), "absorb": np.round(rw["absorb"], 4).tolist()}
+            "dead": [v for v, d in zip(nodes, dead) if d],
+            "edges": [[a, b] for a, b in arcs], "groups": groups, "stats": stats,
+            "cut": [[a, b] for a, b in cut], "rcut": rcut, "side": side,
+            "hit": [round(float(h), 2) if np.isfinite(h) else None for h in rw["hit"]],
+            "absorb": np.round(rw["absorb"], 4).tolist()}
 
 
 def analyze_level(n, r, c, types, slack=2, halo=3):
@@ -219,16 +340,21 @@ def _selftest():
         close(ch["phi"], 1 / (n - 1)); close(ch["h"], 2 / n)
     print("  cycles / paths: Cheeger constants ok")
 
-    # condense: start 0 - 1 - 2 - 3 - 4 - 5 win, dead end 2 - 6 - 7, loop 4 - 8 - 9 - 10 - 4
-    e = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6), (6, 7), (4, 8), (8, 9), (9, 10), (10, 4)]
-    nodes, edges, groups = condense(list(range(11)), e, {0, 5})
-    assert nodes == [0, 2, 4, 5] and edges == [(0, 2), (2, 4), (4, 5)], (nodes, edges)
-    assert groups == [[0, 1], [2, 3, 6, 7], [4, 8, 9, 10]], groups
-    # segment 0 - 1 - 2 - 3 - 4 between junctions 0 and 4 splits by distance: 1 -> 0, 3 -> 4, tie 2 -> 0
-    e = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (4, 6), (4, 7)]
-    nodes, edges, groups = condense(list(range(8)), e, {0})
-    assert nodes == [0, 4] and edges == [(0, 4)] and groups == [[0, 1, 2], [4, 3, 5, 6, 7]], (nodes, edges, groups)
-    print("  condense: junctions, segments, dead ends, loops ok")
+    r = np.arange(16); c = (r + 1) % 16      # C_16 -> 2 paths of 8 -> 4 of 4 -> 8 of 2 -> 16 singletons
+    _, lvl, levels = cheeger_levels(16, r, c, depth=5)
+    assert [s["parts"] for s in levels] == [2, 4, 8, 16], levels
+    assert [s["cut_size"] for s in levels] == [2, 2, 4, 8] and (lvl > 0).all(), levels
+    print("  recursive cuts on C_16 ok")
+
+    # condense: start 0 -> 1 -> 2 -> 3 -> 4 -> 5 win; 2 -> 6 -> 7 stuck; loop 4 -> 8 -> 9 -> 10 -> 4
+    a = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6), (6, 7), (4, 8), (8, 9), (9, 10), (10, 4)]
+    nodes, arcs, groups, stuck = condense(list(range(11)), a, {0, 5})
+    assert nodes == [0, 2, 4, 5, 7], nodes                          # leaf 7 is kept
+    assert dict(arcs) == {(0, 2): 1, (2, 4): 1, (4, 5): 1, (2, 7): 1}, arcs
+    assert groups == [[0, 1], [2, 3, 6], [4, 8, 9, 10]] and not stuck, (groups, stuck)
+    rw = random_walk(5, [0, 1, 2, 1], [1, 2, 3, 4], [1] * 4, 0, [3], np.zeros(5))
+    close(rw["win_prob"], 0.5)     # at junction 2: half the moves lead to the stuck leaf
+    print("  condense: junctions, leaves, forced paths, loops ok")
 
     data = Path(__file__).resolve().parent / "data"
 
@@ -249,29 +375,35 @@ def _selftest():
         assert ex["phi_bounds"][0] - 1e-9 <= ex["phi"] <= ex["phi_bounds"][1] + 1e-9
     print("  exact vs sweep on small levels ok")
 
-    n, r, c, types = load("level_3-chaseyourtail")       # random walk vs Monte Carlo
-    start, wins = types.index("start"), [i for i, t in enumerate(types) if t == "win"]
-    rw = random_walk(n, r, c, start, wins)
-    A, rng, steps, first = adjacency(n, r, c), np.random.default_rng(0), [], np.zeros(len(wins))
-    for _ in range(20000):
-        v, k = start, 0
-        while v not in wins:
-            nb = A.indices[A.indptr[v]:A.indptr[v + 1]]
-            v, k = nb[rng.integers(len(nb))], k + 1
-        steps.append(k)
-        first[wins.index(v)] += 1
-    assert abs(np.mean(steps) - rw["expected_moves"]) / rw["expected_moves"] < 0.03
-    assert np.allclose(first / first.sum(), rw["first_win_prob"], atol=0.02)
-    print(f"  random walk: E[moves] {rw['expected_moves']:.1f} vs MC {np.mean(steps):.1f} ok")
+    for name in ("level_3-chaseyourtail", "level_9-stayeven"):   # directed walk vs Monte Carlo
+        n, r, c, types = load(name)
+        start, wins = types.index("start"), [i for i, t in enumerate(types) if t == "win"]
+        rw = random_walk(n, r, c, None, start, wins, np.zeros(n))
+        M, rng, won, steps = arc_matrix(n, r, c), np.random.default_rng(0), 0, []
+        for _ in range(20000):
+            v, k = start, 0
+            while (nb := M.indices[M.indptr[v]:M.indptr[v + 1]]).size and k < 10 ** 5:
+                v, k = nb[rng.integers(nb.size)], k + 1
+            won += v in wins
+            steps.append(k)
+        assert abs(won / 20000 - rw["win_prob"]) < 0.015, (won / 20000, rw["win_prob"])
+        assert abs(np.mean(steps) - rw["expected_moves"]) / rw["expected_moves"] < 0.03
+        print(f"  {name}: P(win) {rw['win_prob']:.3f} vs MC {won / 20000:.3f}, "
+              f"E[moves] {rw['expected_moves']:.1f} vs MC {np.mean(steps):.1f} ok")
 
     for name in ("level_9-stayeven", "level_24-thereandbackagain"):   # views are consistent
         n, r, c, types = load(name)
+        full = view(n, r, c, types, "full")["stats"]
         for vn in VIEWS:
             v = view(n, r, c, types, vn)
             members = [i for g in v["groups"] for i in g]
             assert len(members) == len(set(members)) and set(v["nodes"]) >= {g[0] for g in v["groups"]}
             assert len(v["side"]) == len(v["hit"]) == len(v["nodes"])
-            print(f"  {name} {vn:17s} {v['stats']['nodes']:5d} states  phi={v['stats']['phi']:.4f}")
+            if vn == "condensed":        # condensing forced paths keeps the outcome odds exactly
+                close(v["stats"]["win_prob"], full["win_prob"], 1e-6)
+            s = v["stats"]
+            print(f"  {name} {vn:17s} {s['nodes']:5d} states  P(win)={s['win_prob']:.4f}  "
+                  f"phi={s['phi']:.4f}  cut {s['cut_forward']} forward / {s['cut_back']} back")
     print("all self-tests passed")
 
 
